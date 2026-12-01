@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Editor Híbrido Avanzado: Voz y Teclado</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #1f2328;
+      --panel-bg: #f6f8fa;
+      --border: #d0d7de;
+      --btn-bg: #f8f9fa;
+      --btn-hover: #eaeef2;
+      --textarea-bg: #ffffff;
+      --accent: #1a73e8;
+      --accent-soft: #e8f0fe;
+      --warn-soft: #fef7e0;
+      --warn-border: #fbbc04;
+      --danger-soft: #fce8e6;
+      --danger-border: #d93025;
+      --ok-soft: #e6f4ea;
+      --ok-border: #34a853;
+      --muted: #57606a;
+    }
+
+    body.tema-oscuro {
+      --bg: #121417;
+      --fg: #e6edf3;
+      --panel-bg: #1c2128;
+      --border: #30363d;
+      --btn-bg: #21262d;
+      --btn-hover: #30363d;
+      --textarea-bg: #0d1117;
+      --accent: #58a6ff;
+      --accent-soft: #162b44;
+      --warn-soft: #332701;
+      --warn-border: #d29922;
+      --danger-soft: #3c1618;
+      --danger-border: #f85149;
+      --ok-soft: #122d1b;
+      --ok-border: #3fb950;
+      --muted: #8b949e;
+    }
+
+    body.tema-contraste {
+      --bg: #000000;
+      --fg: #ffffff;
+      --panel-bg: #000000;
+      --border: #ffff00;
+      --btn-bg: #000000;
+      --btn-hover: #222200;
+      --textarea-bg: #000000;
+      --accent: #00ffff;
+      --accent-soft: #002b2b;
+      --warn-soft: #2b2b00;
+      --warn-border: #ffff00;
+      --danger-soft: #330000;
+      --danger-border: #ff4444;
+      --ok-soft: #003300;
+      --ok-border: #00ff00;
+      --muted: #ffff00;
+    }
+
+    body.tema-terminal {
+      --bg: #050a05;
+      --fg: #33ff33;
+      --panel-bg: #0a140a;
+      --border: #1f7a1f;
+      --btn-bg: #0c1a0c;
+      --btn-hover: #142b14;
+      --textarea-bg: #020502;
+      --accent: #66ff66;
+      --accent-soft: #0f290f;
+      --warn-soft: #1f2608;
+      --warn-border: #aaff00;
+      --danger-soft: #2b0d0d;
+      --danger-border: #ff5555;
+      --ok-soft: #0d2b0d;
+      --ok-border: #33ff33;
+      --muted: #24b324;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      max-width: 920px;
+      margin: 24px auto;
+      padding: 0 20px 40px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    body.tema-terminal,
+    body.tema-terminal textarea,
+    body.tema-terminal button,
+    body.tema-terminal select,
+    body.tema-terminal input {
+      font-family: "Fira Code", "Consolas", monospace;
+    }
+
+    .barra-superior,
+    .controles,
+    .utilidades,
+    .endpoint-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .barra-superior {
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .grupo-ajuste {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    button, select, input[type="text"] {
+      padding: 8px 12px;
+      font-size: 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--btn-bg);
+      color: var(--fg);
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--btn-hover);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    #btnGrabar {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      font-weight: bold;
+    }
+
+    #btnDetener {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+      font-weight: bold;
+    }
+
+    #btnEnviar {
+      background: var(--ok-soft);
+      border-color: var(--ok-border);
+      font-weight: bold;
+    }
+
+    #btnModo.activo {
+      background: var(--warn-soft);
+      border-color: var(--warn-border);
+    }
+
+    .panel-estado {
+      margin-bottom: 10px;
+      padding: 10px 12px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    #estado {
+      font-size: 14px;
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+
+    .barra-silencio-contenedor {
+      width: 100%;
+      height: 6px;
+      background: var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      display: none;
+    }
+
+    #barraSilencio {
+      width: 0%;
+      height: 100%;
+      background: var(--warn-border);
+      transition: width 0.08s linear;
+    }
+
+    textarea {
+      width: 100%;
+      height: 380px;
+      font-size: 17px;
+      line-height: 1.55;
+      padding: 15px;
+      box-sizing: border-box;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--textarea-bg);
+      color: var(--fg);
+      resize: vertical;
+    }
+
+    textarea:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: -1px;
+    }
+
+    .pie-editor {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .ayuda-comandos {
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+    }
+
+    .ayuda-comandos summary {
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .ayuda-comandos p {
+      margin: 8px 0 0;
+      line-height: 1.5;
+    }
+
+    .endpoint-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .endpoint-box input[type="text"] {
+      flex: 1;
+      min-width: 220px;
+    }
+
+    #enviado {
+      margin-top: 14px;
+      padding: 12px;
+      background: var(--panel-bg);
+      border: 1px solid var(--ok-border);
+      border-radius: 8px;
+      font-size: 14px;
+      display: none;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="barra-superior">
+    <div class="grupo-ajuste">
+      <label for="selIdioma"><strong>Idioma:</strong></label>
+      <select id="selIdioma">
+        <option value="es-CL" selected>Español (Chile)</option>
+        <option value="es-ES">Español (España)</option>
+        <option value="es-MX">Español (México)</option>
+        <option value="es-AR">Español (Argentina)</option>
+        <option value="en-US">English (US)</option>
+      </select>
+
+      <label for="selTema"><strong>Tema:</strong></label>
+      <select id="selTema">
+        <option value="claro">Claro</option>
+        <option value="oscuro">Oscuro</option>
+        <option value="contraste" selected>Alto contraste</option>
+        <option value="terminal">Terminal</option>
+      </select>
+    </div>
+
+    <div class="grupo-ajuste">
+      <label for="rangoFuente"><strong>Tamaño:</strong> <span id="valorFuente">17px</span></label>
+      <input type="range" id="rangoFuente" min="14" max="28" value="17">
+    </div>
+  </div>
+
+  <div class="controles">
+    <button type="button" id="btnGrabar">🎤 Hablar</button>
+    <button type="button" id="btnModo">Continuo: true (Corte manual)</button>
+    <button type="button" id="btnPausa" disabled>⏸️ Pausar</button>
+    <button type="button" id="btnDetener" disabled>🛑 Detener dictado</button>
+    <button type="button" id="btnEnviar" disabled>⏹️ Stop / Enviar</button>
+  </div>
+
+  <div class="utilidades">
+    <button type="button" id="btnDeshacer" disabled>↩️ Deshacer voz</button>
+    <button type="button" id="btnCopiar">📋 Copiar</button>
+    <button type="button" id="btnDescargarTxt">💾 .TXT</button>
+    <button type="button" id="btnDescargarMd">📝 .MD</button>
+    <button type="button" id="btnLimpiar">🗑️ Limpiar</button>
+  </div>
+
+  <div class="panel-estado">
+    <div id="estado">Listo. Puedes escribir con teclado o dictar en cualquier parte del texto.</div>
+    <div class="barra-silencio-contenedor" id="contenedorBarraSilencio">
+      <div id="barraSilencio"></div>
+    </div>
+  </div>
+
+  <textarea id="resultado" placeholder="Escribe aquí o presiona Hablar para dictar donde esté el cursor..."></textarea>
+
+  <div class="pie-editor">
+    <span id="contadorTexto">0 palabras · 0 caracteres · 1 línea</span>
+    <span id="estadoGuardado">Autoguardado listo</span>
+  </div>
+
+  <div class="endpoint-box">
+    <label for="inputEndpoint"><strong>Webhook / API local (opcional):</strong></label>
+    <input type="text" id="inputEndpoint" placeholder="Ej: http://127.0.0.1:5000/texto (vacío = solo vista local)">
+  </div>
+
+  <details class="ayuda-comandos">
+    <summary>Ver comandos de voz disponibles</summary>
+    <p>
+      Di al dictar: <strong>"punto"</strong>, <strong>"coma"</strong>, <strong>"dos puntos"</strong>,
+      <strong>"punto y coma"</strong>, <strong>"signo interrogación"</strong> (inserta <code>¿?</code> y ubica el cursor al centro),
+      <strong>"signo exclamación"</strong> (inserta <code>¡!</code> y ubica el cursor al centro),
+      <strong>"nueva línea"</strong>, <strong>"nuevo párrafo"</strong>,
+      <strong>"borrar última palabra"</strong> o <strong>"limpiar todo"</strong>.
+    </p>
+  </details>
+
+  <div id="enviado"></div>
+
+  <script>
+    const btnGrabar = document.getElementById('btnGrabar');
+    const btnModo = document.getElementById('btnModo');
+    const btnPausa = document.getElementById('btnPausa');
+    const btnDetener = document.getElementById('btnDetener');
+    const btnEnviar = document.getElementById('btnEnviar');
+    const btnDeshacer = document.getElementById('btnDeshacer');
+    const btnCopiar = document.getElementById('btnCopiar');
+    const btnDescargarTxt = document.getElementById('btnDescargarTxt');
+    const btnDescargarMd = document.getElementById('btnDescargarMd');
+    const btnLimpiar = document.getElementById('btnLimpiar');
+
+    const selIdioma = document.getElementById('selIdioma');
+    const selTema = document.getElementById('selTema');
+    const rangoFuente = document.getElementById('rangoFuente');
+    const valorFuente = document.getElementById('valorFuente');
+    const inputEndpoint = document.getElementById('inputEndpoint');
+
+    const resultado = document.getElementById('resultado');
+    const estado = document.getElementById('estado');
+    const enviado = document.getElementById('enviado');
+    const contadorTexto = document.getElementById('contadorTexto');
+    const estadoGuardado = document.getElementById('estadoGuardado');
+    const contenedorBarraSilencio = document.getElementById('contenedorBarraSilencio');
+    const barraSilencio = document.getElementById('barraSilencio');
+
+    const STORAGE_TEXTO = 'editor_hibrido_borrador_v1';
+    const STORAGE_CONFIG = 'editor_hibrido_config_v1';
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    let escuchando = false;
+    let pausado = false;
+    let detenidoManualmente = false;
+    let inicioInsercion = 0;
+    let largoProvisionalAnterior = 0;
+
+    let temporizadorSilencio = null;
+    let intervaloBarraSilencio = null;
+    let inicioSilencioTimestamp = 0;
+    const TIEMPO_SILENCIO_MS = 3000;
+
+    const historialVoz = [];
+    const MAX_HISTORIAL = 30;
+
+    function guardarHistorialVoz(textoAntes, cursorAntes) {
+      if (historialVoz.length > 0 && historialVoz[historialVoz.length - 1].texto === textoAntes) {
+        return;
+      }
+      historialVoz.push({ texto: textoAntes, cursor: cursorAntes });
+      if (historialVoz.length > MAX_HISTORIAL) {
+        historialVoz.shift();
+      }
+      btnDeshacer.disabled = historialVoz.length === 0;
+    }
+
+    function actualizarEstadisticasYAutoguardado() {
+      const texto = resultado.value;
+      const palabras = texto.trim() ? texto.trim().split(/\s+/).length : 0;
+      const caracteres = texto.length;
+      const lineas = texto ? texto.split('\n').length : 1;
+
+      contadorTexto.textContent =
+        `${palabras} ${palabras === 1 ? 'palabra' : 'palabras'} · ` +
+        `${caracteres} ${caracteres === 1 ? 'carácter' : 'caracteres'} · ` +
+        `${lineas} ${lineas === 1 ? 'línea' : 'líneas'}`;
+
+      try {
+        localStorage.setItem(STORAGE_TEXTO, texto);
+        const hora = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        estadoGuardado.textContent = `Guardado local (${hora})`;
+      } catch (e) {
+        estadoGuardado.textContent = 'Sin acceso a almacenamiento local';
+      }
+    }
+
+    function guardarPreferencias() {
+      try {
+        localStorage.setItem(STORAGE_CONFIG, JSON.stringify({
+          tema: selTema.value,
+          fuente: rangoFuente.value,
+          idioma: selIdioma.value,
+          endpoint: inputEndpoint.value
+        }));
+      } catch (e) {
+        // Ignorar si localStorage está restringido
+      }
+    }
+
+    function aplicarTema(nombreTema) {
+      document.body.classList.remove('tema-oscuro', 'tema-contraste', 'tema-terminal');
+      if (nombreTema === 'oscuro') document.body.classList.add('tema-oscuro');
+      if (nombreTema === 'contraste') document.body.classList.add('tema-contraste');
+      if (nombreTema === 'terminal') document.body.classList.add('tema-terminal');
+    }
+
+    function cargarEstadoInicial() {
+      try {
+        const borrador = localStorage.getItem(STORAGE_TEXTO);
+        if (borrador !== null) {
+          resultado.value = borrador;
+        }
+        const cfgRaw = localStorage.getItem(STORAGE_CONFIG);
+        if (cfgRaw) {
+          const cfg = JSON.parse(cfgRaw);
+          if (cfg.tema) {
+            selTema.value = cfg.tema;
+            aplicarTema(cfg.tema);
+          } else {
+            selTema.value = 'contraste';
+            aplicarTema('contraste');
+          }
+          if (cfg.fuente) {
+            rangoFuente.value = cfg.fuente;
+            resultado.style.fontSize = cfg.fuente + 'px';
+            valorFuente.textContent = cfg.fuente + 'px';
+          }
+          if (cfg.idioma) selIdioma.value = cfg.idioma;
+          if (cfg.endpoint) inputEndpoint.value = cfg.endpoint;
+        } else {
+          selTema.value = 'contraste';
+          aplicarTema('contraste');
+        }
+      } catch (e) {
+        selTema.value = 'contraste';
+        aplicarTema('contraste');
+      }
+      actualizarEstadisticasYAutoguardado();
+    }
+
+    selTema.addEventListener('change', () => {
+      aplicarTema(selTema.value);
+      guardarPreferencias();
+    });
+
+    rangoFuente.addEventListener('input', () => {
+      resultado.style.fontSize = rangoFuente.value + 'px';
+      valorFuente.textContent = rangoFuente.value + 'px';
+      guardarPreferencias();
+    });
+
+    inputEndpoint.addEventListener('change', guardarPreferencias);
+
+    btnDeshacer.addEventListener('click', () => {
+      if (historialVoz.length === 0) return;
+      const ultimo = historialVoz.pop();
+      resultado.value = ultimo.texto;
+      inicioInsercion = ultimo.cursor;
+      largoProvisionalAnterior = 0;
+      resultado.focus();
+      resultado.setSelectionRange(inicioInsercion, inicioInsercion);
+      btnDeshacer.disabled = historialVoz.length === 0;
+      actualizarEstadisticasYAutoguardado();
+      estado.textContent = "Se deshizo el último bloque de voz.";
+    });
+
+    btnCopiar.addEventListener('click', async () => {
+      if (!resultado.value) return;
+      try {
+        await navigator.clipboard.writeText(resultado.value);
+        estado.textContent = "Texto copiado al portapapeles.";
+      } catch (e) {
+        resultado.select();
+        document.execCommand('copy');
+        estado.textContent = "Texto copiado al portapapeles.";
+      }
+    });
+
+    function descargarArchivo(extension, tipoMime) {
+      const contenido = resultado.value;
+      const blob = new Blob([contenido], { type: tipoMime });
+      const url = URL.createObjectURL(blob);
+      const enlace = document.createElement('a');
+      const fecha = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+      enlace.href = url;
+      enlace.download = `nota-dictado-${fecha}.${extension}`;
+      enlace.click();
+      URL.revokeObjectURL(url);
+      estado.textContent = `Archivo .${extension.toUpperCase()} descargado.`;
+    }
+
+    btnDescargarTxt.addEventListener('click', () => descargarArchivo('txt', 'text/plain;charset=utf-8'));
+    btnDescargarMd.addEventListener('click', () => descargarArchivo('md', 'text/markdown;charset=utf-8'));
+
+    btnLimpiar.addEventListener('click', () => {
+      if (!resultado.value) return;
+      guardarHistorialVoz(resultado.value, resultado.selectionStart);
+      resultado.value = '';
+      inicioInsercion = 0;
+      largoProvisionalAnterior = 0;
+      enviado.style.display = 'none';
+      actualizarEstadisticasYAutoguardado();
+      estado.textContent = "Área de texto limpiada.";
+    });
+
+    let recognition = null;
+
+    function esModoCorteAutomatico() {
+      return !recognition?.continuous;
+    }
+
+    function cancelarTemporizadorSilencio() {
+      if (temporizadorSilencio) {
+        clearTimeout(temporizadorSilencio);
+        temporizadorSilencio = null;
+      }
+      if (intervaloBarraSilencio) {
+        clearInterval(intervaloBarraSilencio);
+        intervaloBarraSilencio = null;
+      }
+      contenedorBarraSilencio.style.display = 'none';
+      barraSilencio.style.width = '0%';
+    }
+
+    function restablecerControles(mensajeEstado) {
+      escuchando = false;
+      pausado = false;
+      cancelarTemporizadorSilencio();
+      largoProvisionalAnterior = 0;
+      btnGrabar.disabled = false;
+      btnModo.disabled = false;
+      selIdioma.disabled = false;
+      btnPausa.disabled = true;
+      btnPausa.textContent = "⏸️ Pausar";
+      btnDetener.disabled = true;
+      btnEnviar.disabled = true;
+      if (mensajeEstado) {
+        estado.textContent = mensajeEstado;
+      }
+    }
+
+    if (!SpeechRecognition) {
+      estado.textContent = "Tu navegador no soporta SpeechRecognition. Puedes usar todas las funciones de teclado, temas y exportación.";
+      btnGrabar.disabled = true;
+      btnModo.disabled = true;
+    } else {
+      recognition = new SpeechRecognition();
+      recognition.lang = selIdioma.value;
+      recognition.interimResults = true;
+      recognition.continuous = true;
+      btnModo.classList.add('activo');
+
+      selIdioma.addEventListener('change', () => {
+        recognition.lang = selIdioma.value;
+        guardarPreferencias();
+      });
+
+      function iniciarReconocimientoSeguro() {
+        try {
+          recognition.lang = selIdioma.value;
+          recognition.start();
+        } catch (err) {
+          restablecerControles("No se pudo iniciar el micrófono: " + (err.message || err.name));
+        }
+      }
+
+      function detenerReconocimientoSeguro() {
+        try {
+          recognition.stop();
+        } catch (err) {
+          // Ignorar si ya estaba detenido
+        }
+      }
+
+      function reiniciarTemporizadorSilencio() {
+        cancelarTemporizadorSilencio();
+        if (!escuchando || pausado || detenidoManualmente || !esModoCorteAutomatico()) return;
+
+        inicioSilencioTimestamp = Date.now();
+        contenedorBarraSilencio.style.display = 'block';
+        barraSilencio.style.width = '0%';
+
+        intervaloBarraSilencio = setInterval(() => {
+          const transcurrido = Date.now() - inicioSilencioTimestamp;
+          const porcentaje = Math.min(100, (transcurrido / TIEMPO_SILENCIO_MS) * 100);
+          barraSilencio.style.width = porcentaje + '%';
+        }, 80);
+
+        temporizadorSilencio = setTimeout(() => {
+          aplicarPuntoYSaltoPorSilencio();
+        }, TIEMPO_SILENCIO_MS);
+      }
+
+      function aplicarPuntoYSaltoPorSilencio() {
+        if (!escuchando || pausado || detenidoManualmente || !esModoCorteAutomatico()) return;
+
+        if (largoProvisionalAnterior > 0) {
+          inicioInsercion += largoProvisionalAnterior;
+          largoProvisionalAnterior = 0;
+        }
+
+        const textoActual = resultado.value;
+        let antesDelCursor = textoActual.slice(0, inicioInsercion);
+        let despuesDelCursor = textoActual.slice(inicioInsercion);
+
+        // Si el cursor está justo antes de un cierre de pregunta/exclamación (? o !), saltar fuera de él
+        if (/^[?!]/.test(despuesDelCursor)) {
+          antesDelCursor += despuesDelCursor[0];
+          despuesDelCursor = despuesDelCursor.slice(1);
+        }
+
+        if (antesDelCursor.trim().length > 0 && !antesDelCursor.endsWith('\n')) {
+          guardarHistorialVoz(textoActual, inicioInsercion);
+          const antesSinEspaciosFinales = antesDelCursor.replace(/[ \t]+$/, '');
+          const yaTienePuntuacion = /[.!?]$/.test(antesSinEspaciosFinales);
+          const cierre = yaTienePuntuacion ? '\n' : '.\n';
+
+          resultado.value = antesSinEspaciosFinales + cierre + despuesDelCursor;
+          inicioInsercion = antesSinEspaciosFinales.length + cierre.length;
+          resultado.setSelectionRange(inicioInsercion, inicioInsercion);
+          actualizarEstadisticasYAutoguardado();
+        }
+
+        reiniciarTemporizadorSilencio();
+      }
+
+      function procesarComandosYSeparacion(textoCrudo, textoPrevio) {
+        let texto = textoCrudo;
+        let comandoEspecial = null;
+
+        const patronesEspeciales = [
+          { regex: /(?:^|\s)borrar última palabra[.!?]?$/i, accion: 'BORRAR_PALABRA' },
+          { regex: /(?:^|\s)limpiar todo[.!?]?$/i, accion: 'LIMPIAR_TODO' }
+        ];
+
+        for (const item of patronesEspeciales) {
+          if (item.regex.test(texto)) {
+            texto = texto.replace(item.regex, '').trimEnd();
+            comandoEspecial = item.accion;
+            break;
+          }
+        }
+
+        const reemplazosPuntuacion = [
+          { regex: /\s*\bnuevo párrafo\b[.!?]?/gi, valor: '.\n\n' },
+          { regex: /\s*\bnueva línea\b[.!?]?/gi, valor: '\n' },
+          // Captura tanto "signo interrogación" como "signo de interrogación" y coloca ambos signos ¿?
+          { regex: /\s*\bsigno\s+(?:de\s+)?interrogación\b[.!?]?/gi, valor: '¿?' },
+          // Captura tanto "signo exclamación" como "signo de exclamación" y coloca ambos signos ¡!
+          { regex: /\s*\bsigno\s+(?:de\s+)?exclamación\b[.!?]?/gi, valor: '¡!' },
+          { regex: /\s*\bpunto y coma\b[.!?]?/gi, valor: ';' },
+          { regex: /\s*\bdos puntos\b[.!?]?/gi, valor: ':' },
+          { regex: /\s*\bcoma\b[.!?]?/gi, valor: ',' },
+          { regex: /\s*\bpunto\b[.!?]?/gi, valor: '.' }
+        ];
+
+        for (const r of reemplazosPuntuacion) {
+          texto = texto.replace(r.regex, r.valor);
+        }
+
+        // Limpiar espacios antes de puntuación de cierre y duplicados de punto
+        texto = texto
+          .replace(/\s+([.,;:!?])/g, '$1')
+          .replace(/\.{2,}/g, '.')
+          .replace(/\.\n\n/g, '.\n\n');
+
+        // Asegurar espacio separador si el texto previo termina en palabra o signo cerrado
+        // Nota: Si lo nuevo empieza con "¿?", sí queremos un espacio separador previo si antes había una palabra o punto
+        const empiezaConPuntuacionDeCierreOSalto = /^[.,;:!?\n]/.test(texto);
+        const previoTerminaEnEspacioOSaltoOAbierto = textoPrevio.length === 0 || /[\s\n¿¡]$/.test(textoPrevio);
+
+        if (texto && !empiezaConPuntuacionDeCierreOSalto && !previoTerminaEnEspacioOSaltoOAbierto) {
+          texto = ' ' + texto;
+        }
+
+        return { texto, comandoEspecial };
+      }
+
+      function capitalizarSiCorresponde(textoInsertar, textoPrevio) {
+        if (!textoInsertar) return textoInsertar;
+
+        // Capitaliza después de puntuación de cierre (.!?) o justo después de abrir interrogación/exclamación (¿¡)
+        let procesado = textoInsertar.replace(/([.!?]\s*|[¿¡])([a-záéíóúüñ])/g, (match, signo, letra) => {
+          return signo + letra.toUpperCase();
+        });
+
+        const debeIniciarMayuscula = /(?:^|[.!?]\s*|\n\s*|[¿¡])$/.test(textoPrevio);
+
+        if (debeIniciarMayuscula) {
+          procesado = procesado.replace(/^(\s*)([a-záéíóúüñ])/, (match, espacios, letra) => {
+            return espacios + letra.toUpperCase();
+          });
+        }
+
+        return procesado;
+      }
+
+      function limpiarSeleccionSiExiste() {
+        const start = resultado.selectionStart;
+        const end = resultado.selectionEnd;
+        if (end > start) {
+          resultado.value = resultado.value.slice(0, start) + resultado.value.slice(end);
+          resultado.setSelectionRange(start, start);
+        }
+        return start;
+      }
+
+      resultado.addEventListener('click', () => {
+        largoProvisionalAnterior = 0;
+        inicioInsercion = resultado.selectionStart;
+        if (escuchando && !pausado) reiniciarTemporizadorSilencio();
+      });
+
+      resultado.addEventListener('input', () => {
+        largoProvisionalAnterior = 0;
+        inicioInsercion = resultado.selectionStart;
+        actualizarEstadisticasYAutoguardado();
+        if (escuchando && !pausado) reiniciarTemporizadorSilencio();
+      });
+
+      resultado.addEventListener('keyup', (e) => {
+        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) {
+          largoProvisionalAnterior = 0;
+          inicioInsercion = resultado.selectionStart;
+          if (escuchando && !pausado) reiniciarTemporizadorSilencio();
+        }
+      });
+
+      btnModo.addEventListener('click', () => {
+        recognition.continuous = !recognition.continuous;
+        if (recognition.continuous) {
+          btnModo.textContent = "Continuo: true (Corte manual)";
+          btnModo.classList.add('activo');
+        } else {
+          btnModo.textContent = "Continuo: false (Corte auto)";
+          btnModo.classList.remove('activo');
+        }
+      });
+
+      btnGrabar.addEventListener('click', () => {
+        enviado.style.display = 'none';
+        pausado = false;
+        detenidoManualmente = false;
+        largoProvisionalAnterior = 0;
+
+        resultado.focus();
+        inicioInsercion = limpiarSeleccionSiExiste();
+        iniciarReconocimientoSeguro();
+      });
+
+      btnPausa.addEventListener('click', () => {
+        if (!pausado) {
+          pausado = true;
+          cancelarTemporizadorSilencio();
+          largoProvisionalAnterior = 0;
+          detenerReconocimientoSeguro();
+          btnPausa.textContent = "▶️ Reanudar";
+          estado.textContent = "En pausa (puedes seguir editando con el teclado)...";
+        } else {
+          pausado = false;
+          largoProvisionalAnterior = 0;
+          resultado.focus();
+          inicioInsercion = limpiarSeleccionSiExiste();
+          btnPausa.textContent = "⏸️ Pausar";
+          iniciarReconocimientoSeguro();
+        }
+      });
+
+      btnDetener.addEventListener('click', () => {
+        detenidoManualmente = true;
+        cancelarTemporizadorSilencio();
+        detenerReconocimientoSeguro();
+        restablecerControles("Dictado detenido. Puedes seguir editando con el teclado.");
+      });
+
+      btnEnviar.addEventListener('click', () => {
+        detenidoManualmente = true;
+        cancelarTemporizadorSilencio();
+        detenerReconocimientoSeguro();
+        finalizarYEnviar();
+      });
+
+      async function finalizarYEnviar() {
+        restablecerControles("Detenido y enviado.");
+        const textoFinal = resultado.value;
+        const endpoint = inputEndpoint.value.trim();
+
+        if (textoFinal.trim()) {
+          enviado.style.display = 'block';
+          enviado.textContent = "✅ Texto listo:\n" + textoFinal;
+
+          if (endpoint) {
+            try {
+              estado.textContent = "Enviando texto al servidor local...";
+              const resp = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  texto: textoFinal,
+                  idioma: selIdioma.value,
+                  fecha: new Date().toISOString()
+                })
+              });
+              estado.textContent = resp.ok
+                ? `Enviado correctamente al servidor (${resp.status}).`
+                : `El servidor respondió con estado ${resp.status}.`;
+            } catch (err) {
+              estado.textContent = "No se pudo conectar al endpoint local: " + err.message;
+            }
+          }
+        }
+      }
+
+      recognition.onstart = () => {
+        escuchando = true;
+        btnGrabar.disabled = true;
+        btnModo.disabled = true;
+        selIdioma.disabled = true;
+        btnPausa.disabled = false;
+        btnDetener.disabled = false;
+        btnEnviar.disabled = false;
+        estado.textContent = esModoCorteAutomatico()
+          ? "Escuchando en corte automático (3s de silencio = punto, salto de línea y mayúscula)..."
+          : "Escuchando en modo continuo (escribe o mueve el cursor cuando quieras)...";
+        reiniciarTemporizadorSilencio();
+      };
+
+      recognition.onresult = (event) => {
+        reiniciarTemporizadorSilencio();
+
+        let textoFinalFragmento = '';
+        let textoProvisionalFragmento = '';
+
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcripcion = event.results[i][0].transcript.trimStart();
+          if (event.results[i].isFinal) {
+            textoFinalFragmento += transcripcion;
+          } else {
+            textoProvisionalFragmento += transcripcion;
+          }
+        }
+
+        const textoActual = resultado.value;
+        let antesDelCursor = textoActual.slice(0, inicioInsercion);
+        let despuesDelCursor = textoActual.slice(inicioInsercion + largoProvisionalAnterior);
+
+        if (textoFinalFragmento) {
+          guardarHistorialVoz(textoActual, inicioInsercion);
+
+          const procesadoFinal = procesarComandosYSeparacion(textoFinalFragmento, antesDelCursor);
+          textoFinalFragmento = capitalizarSiCorresponde(procesadoFinal.texto, antesDelCursor);
+
+          if (procesadoFinal.comandoEspecial === 'LIMPIAR_TODO') {
+            resultado.value = '';
+            inicioInsercion = 0;
+            largoProvisionalAnterior = 0;
+            actualizarEstadisticasYAutoguardado();
+            return;
+          }
+
+          if (procesadoFinal.comandoEspecial === 'BORRAR_PALABRA') {
+            const combinado = (antesDelCursor + textoFinalFragmento).replace(/\s*\S+\s*$/, '');
+            antesDelCursor = combinado;
+            textoFinalFragmento = '';
+          }
+
+          // Si el cursor está justo antes de '?' o '!' y el usuario dice "nuevo párrafo" o "nueva línea",
+          // saltamos el cierre para conservar intacta la pregunta y evitar "?. \n\n"
+          if (/^[?!]/.test(despuesDelCursor) && /\n/.test(textoFinalFragmento)) {
+            const cierrePregunta = despuesDelCursor[0];
+            despuesDelCursor = despuesDelCursor.slice(1);
+            antesDelCursor = antesDelCursor.replace(/[ \t]+$/, '') + cierrePregunta;
+            textoFinalFragmento = textoFinalFragmento.replace(/^\.\n\n/, '\n\n');
+          }
+        }
+
+        const contextoParaProvisional = antesDelCursor + textoFinalFragmento;
+        const procesadoProv = procesarComandosYSeparacion(textoProvisionalFragmento, contextoParaProvisional);
+        textoProvisionalFragmento = capitalizarSiCorresponde(procesadoProv.texto, contextoParaProvisional);
+
+        let nuevoTexto = '';
+        let posicionFinalCursor = 0;
+
+        if (textoFinalFragmento || (textoProvisionalFragmento === '' && largoProvisionalAnterior > 0)) {
+          nuevoTexto = antesDelCursor + textoFinalFragmento + textoProvisionalFragmento + despuesDelCursor;
+          resultado.value = nuevoTexto;
+
+          inicioInsercion = antesDelCursor.length + textoFinalFragmento.length;
+          largoProvisionalAnterior = textoProvisionalFragmento.length;
+
+          // Si el fragmento final termina en "¿?" o "¡!", retrocedemos 1 posición el punto de inserción
+          // para que el cursor quede justo en medio: "¿|?" o "¡|!"
+          if ((textoFinalFragmento.endsWith('¿?') || textoFinalFragmento.endsWith('¡!')) && textoProvisionalFragmento === '') {
+            inicioInsercion -= 1;
+          }
+
+          posicionFinalCursor = inicioInsercion + largoProvisionalAnterior;
+        } else {
+          nuevoTexto = antesDelCursor + textoProvisionalFragmento + despuesDelCursor;
+          resultado.value = nuevoTexto;
+
+          largoProvisionalAnterior = textoProvisionalFragmento.length;
+          posicionFinalCursor = inicioInsercion + largoProvisionalAnterior;
+
+          // Mientras se muestra en provisional, también posicionamos el cursor entre "¿?" o "¡!"
+          if (textoProvisionalFragmento.endsWith('¿?') || textoProvisionalFragmento.endsWith('¡!')) {
+            posicionFinalCursor -= 1;
+          }
+        }
+
+        resultado.setSelectionRange(posicionFinalCursor, posicionFinalCursor);
+        actualizarEstadisticasYAutoguardado();
+      };
+
+      recognition.onerror = (event) => {
+        if (event.error === 'no-speech' || event.error === 'aborted') return;
+
+        if (event.error === 'not-allowed') {
+          restablecerControles("Permiso de micrófono denegado o bloqueado por el navegador.");
+        } else if (event.error === 'audio-capture') {
+          restablecerControles("No se detectó ningún micrófono disponible.");
+        } else {
+          estado.textContent = "Error de reconocimiento: " + event.error;
+        }
+      };
+
+      recognition.onend = () => {
+        escuchando = false;
+        largoProvisionalAnterior = 0;
+
+        if (pausado || detenidoManualmente) {
+          cancelarTemporizadorSilencio();
+          return;
+        }
+
+        inicioInsercion = resultado.selectionStart;
+        iniciarReconocimientoSeguro();
+      };
+    }
+
+    cargarEstadoInicial();
+  </script>
+
+</body>
+</html>
