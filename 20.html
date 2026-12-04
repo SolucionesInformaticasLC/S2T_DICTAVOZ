@@ -1,0 +1,4326 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Editor Híbrido Avanzado: Voz, Teclado e Historial</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #ffffff;
+      --fg: #1f2328;
+      --panel-bg: #f6f8fa;
+      --border: #d0d7de;
+      --btn-bg: #f8f9fa;
+      --btn-hover: #eaeef2;
+      --textarea-bg: #ffffff;
+      --accent: #1a73e8;
+      --caret: #1a73e8;
+      --accent-soft: #e8f0fe;
+      --warn-soft: #fef7e0;
+      --warn-border: #fbbc04;
+      --danger-soft: #fce8e6;
+      --danger-border: #d93025;
+      --ok-soft: #e6f4ea;
+      --ok-border: #34a853;
+      --muted: #57606a;
+      --cabecera-h: 68px;
+    }
+
+    body.tema-oscuro {
+      color-scheme: dark;
+      --bg: #121417;
+      --fg: #e6edf3;
+      --panel-bg: #1c2128;
+      --border: #30363d;
+      --btn-bg: #21262d;
+      --btn-hover: #30363d;
+      --textarea-bg: #0d1117;
+      --accent: #58a6ff;
+      --caret: #58a6ff;
+      --accent-soft: #162b44;
+      --warn-soft: #332701;
+      --warn-border: #d29922;
+      --danger-soft: #3c1618;
+      --danger-border: #f85149;
+      --ok-soft: #122d1b;
+      --ok-border: #3fb950;
+      --muted: #8b949e;
+    }
+
+    body.tema-contraste {
+      color-scheme: dark;
+      --bg: #000000;
+      --fg: #ffffff;
+      --panel-bg: #000000;
+      --border: #ffff00;
+      --btn-bg: #000000;
+      --btn-hover: #222200;
+      --textarea-bg: #000000;
+      --accent: #00ffff;
+      --caret: #ffff00;
+      --accent-soft: #002b2b;
+      --warn-soft: #2b2b00;
+      --warn-border: #ffff00;
+      --danger-soft: #330000;
+      --danger-border: #ff4444;
+      --ok-soft: #003300;
+      --ok-border: #00ff00;
+      --muted: #ffff00;
+    }
+
+    body.tema-terminal {
+      color-scheme: dark;
+      --bg: #050a05;
+      --fg: #33ff33;
+      --panel-bg: #0a140a;
+      --border: #1f7a1f;
+      --btn-bg: #0c1a0c;
+      --btn-hover: #142b14;
+      --textarea-bg: #020502;
+      --accent: #66ff66;
+      --caret: #66ff66;
+      --accent-soft: #0f290f;
+      --warn-soft: #1f2608;
+      --warn-border: #aaff00;
+      --danger-soft: #2b0d0d;
+      --danger-border: #ff5555;
+      --ok-soft: #0d2b0d;
+      --ok-border: #33ff33;
+      --muted: #24b324;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      background: var(--bg);
+      color: var(--fg);
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 12px 18px 44px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    body.tema-terminal,
+    body.tema-terminal textarea,
+    body.tema-terminal button,
+    body.tema-terminal select,
+    body.tema-terminal input {
+      font-family: "Fira Code", "Consolas", monospace;
+    }
+
+    small {
+      font-size: 14px;
+    }
+
+    button, select, input[type="text"], input[type="search"] {
+      padding: 8px 12px;
+      font-size: 14px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--btn-bg);
+      color: var(--fg);
+    }
+
+    input[type="text"], input[type="search"] {
+      background: var(--textarea-bg);
+      caret-color: var(--caret);
+    }
+
+    button {
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--btn-hover);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Encabezado fijo superior con pestañas y preferencias globales */
+    .cabecera-app {
+      position: sticky;
+      top: 0;
+      z-index: 200;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
+    }
+
+    .tabs-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tab-btn {
+      padding: 9px 15px;
+      font-size: 15px;
+      font-weight: 700;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--btn-bg);
+    }
+
+    .tab-btn.activa {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--fg);
+    }
+
+    .badge-contador {
+      font-size: 14px;
+      padding: 1px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .grupo-ajuste {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+    }
+
+    .vista-panel {
+      display: none;
+    }
+
+    .vista-panel.activa {
+      display: block;
+    }
+
+    /* Layout con barras laterales verticales */
+    .layout-editor {
+      display: grid;
+      grid-template-columns: 255px minmax(0, 1fr) 215px;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .sidebar-izquierda,
+    .sidebar-derecha {
+      position: sticky;
+      top: calc(var(--cabecera-h, 68px) + 12px);
+    }
+
+    .sidebar-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding: 12px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .grupo-titulo {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .sidebar-panel button {
+      width: 100%;
+      white-space: normal;
+      text-align: left;
+      justify-content: flex-start;
+    }
+
+    /* Botones grandes para control de voz en barra lateral izquierda */
+    .btn-voz-principal {
+      padding: 14px 15px;
+      min-height: 52px;
+      font-size: 16px;
+      font-weight: 700;
+      border-radius: 9px;
+      justify-content: center !important;
+      text-align: center !important;
+    }
+
+    .btn-voz-secundario {
+      padding: 10px 12px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .btn-lateral {
+      padding: 10px 12px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .separador-sidebar {
+      width: 100%;
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 4px 0;
+    }
+
+    #btnGrabar {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    #btnPausa {
+      background: var(--warn-soft);
+      border-color: var(--warn-border);
+    }
+
+    #btnDetener {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+    }
+
+    #btnEnviar {
+      background: var(--ok-soft);
+      border-color: var(--ok-border);
+    }
+
+    #btnNuevoDoc {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    #btnModo.activo,
+    #btnProbarMic.activo {
+      background: var(--warn-soft);
+      border-color: var(--warn-border);
+    }
+
+    /* Columna central del editor */
+    .editor-centro {
+      min-width: 0;
+    }
+
+    .barra-documento {
+      display: grid;
+      grid-template-columns: minmax(180px, 1.3fr) minmax(130px, 0.8fr) minmax(170px, 1.1fr);
+      gap: 10px;
+      align-items: end;
+      padding: 11px 13px;
+      margin-bottom: 10px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .campo-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .campo-meta label {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .campo-meta input,
+    .campo-meta select {
+      width: 100%;
+    }
+
+    .acciones-doc {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .panel-estado {
+      margin-bottom: 10px;
+      padding: 10px 13px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .fila-estado {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    #estado {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .indicadores-audio {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #estadoAudio {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    #contadorAutoapagado {
+      display: none;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 12px;
+      background: var(--btn-bg);
+      border: 1px solid var(--border);
+      color: var(--fg);
+    }
+
+    #contadorAutoapagado.alerta {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+    }
+
+    .barra-silencio-contenedor,
+    .barra-mic-contenedor {
+      width: 100%;
+      height: 7px;
+      background: var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      display: none;
+      margin-top: 6px;
+    }
+
+    #barraSilencio {
+      width: 0%;
+      height: 100%;
+      background: var(--warn-border);
+      transition: width 0.08s linear;
+    }
+
+    #barraNivelMic {
+      width: 0%;
+      height: 100%;
+      background: var(--ok-border);
+      transition: width 0.05s linear;
+    }
+
+    textarea#resultado {
+      width: 100%;
+      height: 460px;
+      min-height: 260px;
+      font-size: 17px;
+      line-height: 1.55;
+      padding: 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--textarea-bg);
+      color: var(--fg);
+      caret-color: var(--caret);
+      resize: vertical;
+    }
+
+    textarea:focus,
+    input:focus,
+    select:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: -1px;
+    }
+
+    .pie-editor {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .pie-izquierda,
+    .pie-derecha {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .extras-editor {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .panel-plegable {
+      padding: 11px 13px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    .panel-plegable summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    /* Barra y tabla de comandos de voz editables */
+    .comandos-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .comandos-toolbar-grupo {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tabla-comandos-contenedor {
+      margin-top: 10px;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+    }
+
+    table.tabla-comandos {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    table.tabla-comandos th,
+    table.tabla-comandos td {
+      padding: 9px 11px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    table.tabla-comandos th {
+      background: var(--panel-bg);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    table.tabla-comandos tr:last-child td {
+      border-bottom: none;
+    }
+
+    table.tabla-comandos tr.comando-inactivo td {
+      opacity: 0.52;
+    }
+
+    table.tabla-comandos input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      cursor: pointer;
+    }
+
+    table.tabla-comandos code {
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--accent-soft);
+      font-family: "Fira Code", "Consolas", monospace;
+      font-size: 14px;
+    }
+
+    .alias-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      margin: 2px 4px 2px 0;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel-bg);
+      font-weight: 700;
+    }
+
+    .endpoint-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .endpoint-box input[type="text"] {
+      flex: 1;
+      min-width: 240px;
+    }
+
+    #enviado {
+      margin-top: 12px;
+      padding: 12px;
+      background: var(--panel-bg);
+      border: 1px solid var(--ok-border);
+      border-radius: 8px;
+      font-size: 14px;
+      display: none;
+      white-space: pre-wrap;
+    }
+
+    /* Vista Historial */
+    .historial-barra-filtros {
+      display: grid;
+      grid-template-columns: minmax(190px, 1.5fr) repeat(3, minmax(140px, 1fr)) auto;
+      gap: 10px;
+      align-items: end;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .historial-acciones-masivas {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+    }
+
+    .lote-controles {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .grupo-seccion {
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    .grupo-encabezado {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 13px;
+      background: var(--panel-bg);
+      border-bottom: 1px solid var(--border);
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .tabla-contenedor {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table.tabla-historial {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    table.tabla-historial th,
+    table.tabla-historial td {
+      padding: 10px 11px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    table.tabla-historial th {
+      background: var(--panel-bg);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    table.tabla-historial tbody tr {
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+
+    table.tabla-historial tbody tr:hover {
+      background: var(--btn-hover);
+      box-shadow: inset 4px 0 0 var(--accent);
+    }
+
+    table.tabla-historial tr:last-child td {
+      border-bottom: none;
+    }
+
+    table.tabla-historial tr.fila-activa {
+      background: var(--accent-soft);
+    }
+
+    table.tabla-historial tbody tr.fila-activa:hover {
+      background: var(--accent-soft);
+      box-shadow: inset 4px 0 0 var(--accent);
+    }
+
+    table.tabla-historial input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      cursor: pointer;
+    }
+
+    .celda-titulo {
+      font-weight: 700;
+      font-size: 15px;
+      margin-bottom: 4px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .extracto-texto {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.45;
+      max-width: 390px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      font-size: 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel-bg);
+      margin: 2px 4px 2px 0;
+    }
+
+    .chip-activo {
+      background: var(--ok-soft);
+      border-color: var(--ok-border);
+      font-weight: 700;
+    }
+
+    .chip-grupo {
+      background: var(--warn-soft);
+      border-color: var(--warn-border);
+      font-weight: 600;
+    }
+
+    .chip-tag {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .acciones-fila {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .btn-mini {
+      padding: 6px 10px;
+      font-size: 14px;
+    }
+
+    .btn-peligro {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+    }
+
+    .btn-retomar {
+      background: var(--ok-soft);
+      border-color: var(--ok-border);
+      font-weight: 600;
+    }
+
+    .estado-vacio {
+      padding: 34px 20px;
+      text-align: center;
+      font-size: 15px;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      background: var(--panel-bg);
+    }
+
+    /* Modales */
+    .modal-fondo {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-fondo.abierto {
+      display: flex;
+    }
+
+    .modal-caja {
+      width: 100%;
+      max-width: 780px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: var(--bg);
+      color: var(--fg);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 14px;
+    }
+
+    .modal-caja.modal-comando-caja {
+      max-width: 620px;
+    }
+
+    .modal-cabecera {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .modal-cabecera h2 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .modal-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .modal-caja textarea {
+      width: 100%;
+      min-height: 190px;
+      padding: 11px;
+      font-size: 15px;
+      line-height: 1.5;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--textarea-bg);
+      color: var(--fg);
+      caret-color: var(--caret);
+      resize: vertical;
+    }
+
+    .caja-info-comando {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-bg);
+      color: var(--fg);
+      line-height: 1.45;
+    }
+
+    .ayuda-campo {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .chips-rapidos {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .lista-log-eventos {
+      max-height: 160px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--panel-bg);
+      padding: 9px 11px;
+      font-size: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .item-log-evento {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px dashed var(--border);
+      padding-bottom: 4px;
+    }
+
+    .item-log-evento:last-child {
+      border-bottom: none;
+    }
+
+    .modal-pie {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+
+    @media (max-width: 1040px) {
+      .layout-editor {
+        grid-template-columns: 230px minmax(0, 1fr);
+      }
+      .sidebar-derecha {
+        position: static;
+        grid-column: 1 / -1;
+      }
+      .sidebar-derecha .sidebar-panel {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .sidebar-derecha .sidebar-panel button {
+        width: auto;
+      }
+      .sidebar-derecha .separador-sidebar {
+        display: none;
+      }
+    }
+
+    @media (max-width: 780px) {
+      .layout-editor {
+        grid-template-columns: 1fr;
+      }
+      .sidebar-izquierda {
+        position: static;
+      }
+      .barra-documento,
+      .historial-barra-filtros,
+      .modal-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Cabecera fija superior con pestañas y preferencias globales -->
+  <header class="cabecera-app">
+    <nav class="tabs-nav" aria-label="Navegación principal">
+      <button type="button" class="tab-btn activa" id="tabEditor">📝 Editor</button>
+      <button type="button" class="tab-btn" id="tabHistorial">
+        📚 Historial de dictados <span class="badge-contador" id="badgeTotalHistorial">0</span>
+      </button>
+    </nav>
+
+    <div class="grupo-ajuste">
+      <label for="selIdioma"><strong>Idioma:</strong></label>
+      <select id="selIdioma">
+        <option value="es-CL" selected>Español (Chile)</option>
+        <option value="es-ES">Español (España)</option>
+        <option value="es-MX">Español (México)</option>
+        <option value="es-AR">Español (Argentina)</option>
+        <option value="en-US">English (US)</option>
+      </select>
+
+      <label for="selTema"><strong>Tema:</strong></label>
+      <select id="selTema">
+        <option value="claro">Claro</option>
+        <option value="oscuro">Oscuro</option>
+        <option value="contraste" selected>Alto contraste</option>
+        <option value="terminal">Terminal</option>
+      </select>
+
+      <label for="rangoFuente"><strong>Texto editor:</strong> <span id="valorFuente">17px</span></label>
+      <input type="range" id="rangoFuente" min="10" max="32" value="17">
+    </div>
+  </header>
+
+  <!-- ==================== VISTA 1: EDITOR ==================== -->
+  <main id="vistaEditor" class="vista-panel activa">
+    <div class="layout-editor">
+
+      <!-- BARRA LATERAL IZQUIERDA: Control de voz con botones grandes -->
+      <aside class="sidebar-izquierda" aria-label="Control de voz">
+        <div class="sidebar-panel">
+          <span class="grupo-titulo">🎙️ Control de voz</span>
+          <button type="button" id="btnGrabar" class="btn-voz-principal">🎤 Hablar</button>
+          <button type="button" id="btnPausa" class="btn-voz-principal" disabled>⏸️ Pausar</button>
+          <button type="button" id="btnDetener" class="btn-voz-principal" disabled>🛑 Detener</button>
+          <button type="button" id="btnEnviar" class="btn-voz-principal" disabled>⏹️ Stop / Enviar</button>
+
+          <hr class="separador-sidebar">
+
+          <span class="grupo-titulo">⚙️ Opciones de audio</span>
+          <button type="button" id="btnModo" class="btn-voz-secundario">Continuo: true (Corte manual)</button>
+          <button type="button" id="btnProbarMic" class="btn-voz-secundario">🎧 Probar mic</button>
+        </div>
+      </aside>
+
+      <!-- COLUMNA CENTRAL: Metadatos, estado, editor y referencia -->
+      <div class="editor-centro">
+        <section class="barra-documento" aria-label="Documento activo">
+          <div class="campo-meta">
+            <label for="inputTituloDoc">Título del dictado</label>
+            <input type="text" id="inputTituloDoc" placeholder="Ej: Acta reunión lunes (auto si queda vacío)">
+          </div>
+          <div class="campo-meta">
+            <label for="inputGrupoDoc">Grupo</label>
+            <input type="text" id="inputGrupoDoc" list="listaGruposDatalist" placeholder="Ej: Trabajo, Ideas...">
+            <datalist id="listaGruposDatalist"></datalist>
+          </div>
+          <div class="campo-meta">
+            <label for="inputTagsDoc">Etiquetas (por coma)</label>
+            <input type="text" id="inputTagsDoc" placeholder="Ej: urgente, informe">
+          </div>
+        </section>
+
+        <div class="panel-estado">
+          <div class="fila-estado">
+            <div id="estado">Listo. Puedes escribir con teclado o dictar en cualquier parte del texto.</div>
+            <div class="indicadores-audio">
+              <span id="contadorAutoapagado">⏱️ Autoapagado: 15s</span>
+              <span id="estadoAudio">🎙️ Micrófono en reposo</span>
+            </div>
+          </div>
+          <div class="barra-silencio-contenedor" id="contenedorBarraSilencio">
+            <div id="barraSilencio"></div>
+          </div>
+          <div class="barra-mic-contenedor" id="contenedorBarraMic">
+            <div id="barraNivelMic"></div>
+          </div>
+        </div>
+
+        <textarea id="resultado" placeholder="Escribe aquí o presiona Hablar para dictar donde esté el cursor..."></textarea>
+
+        <div class="pie-editor">
+          <div class="pie-izquierda">
+            <span id="contadorTexto">0 palabras · 0 caracteres · 1 línea</span>
+            <span id="infoDocActivo">Documento nuevo</span>
+          </div>
+          <div class="pie-derecha">
+            <span id="estadoGuardado">IndexedDB listo</span>
+          </div>
+        </div>
+
+        <div id="enviado"></div>
+
+        <div class="extras-editor">
+          <details class="panel-plegable">
+            <summary>🔌 Webhook / API local (opcional)</summary>
+            <div class="endpoint-box">
+              <label for="inputEndpoint"><strong>URL destino:</strong></label>
+              <input type="text" id="inputEndpoint" placeholder="Ej: http://127.0.0.1:5000/texto (vacío = solo vista local)">
+            </div>
+          </details>
+
+          <details class="panel-plegable" id="panelComandosVoz">
+            <summary>🗣️ Comandos de voz disponibles (<span id="contadorComandosActivos">11</span> activos · editables)</summary>
+            <div class="comandos-toolbar">
+              <div class="comandos-toolbar-grupo">
+                <button type="button" id="btnAgregarComando" class="btn-mini btn-retomar">➕ Agregar comando</button>
+                <button type="button" id="btnRestaurarComandos" class="btn-mini">↺ Restaurar predeterminados</button>
+              </div>
+              <div class="comandos-toolbar-grupo">
+                <input type="search" id="filtroComandos" placeholder="Buscar comando o tecla..." style="width:220px;">
+              </div>
+            </div>
+            <div class="tabla-comandos-contenedor">
+              <table class="tabla-comandos">
+                <thead>
+                  <tr>
+                    <th style="width:65px;">Activo</th>
+                    <th>Palabra(s) clave</th>
+                    <th>Tecla / Efecto</th>
+                    <th>Qué hace</th>
+                    <th style="width:150px;">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="tbodyComandosVoz"></tbody>
+              </table>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <!-- BARRA LATERAL DERECHA: Documento, edición y exportación -->
+      <aside class="sidebar-derecha" aria-label="Edición y archivo">
+        <div class="sidebar-panel">
+          <span class="grupo-titulo">📄 Documento</span>
+          <button type="button" id="btnGuardarAhora" class="btn-lateral" title="Guardar ahora en IndexedDB">💾 Guardar</button>
+          <button type="button" id="btnNuevoDoc" class="btn-lateral" title="Guardar actual y crear nuevo dictado">➕ Nuevo dictado</button>
+
+          <hr class="separador-sidebar">
+
+          <span class="grupo-titulo">🧰 Edición</span>
+          <button type="button" id="btnDeshacer" class="btn-lateral" disabled>↩️ Deshacer voz</button>
+          <button type="button" id="btnCopiar" class="btn-lateral">📋 Copiar todo</button>
+          <button type="button" id="btnLimpiar" class="btn-lateral">🗑️ Limpiar texto</button>
+
+          <hr class="separador-sidebar">
+
+          <span class="grupo-titulo">📤 Exportar</span>
+          <button type="button" id="btnDescargarTxt" class="btn-lateral">💾 Descargar .TXT</button>
+          <button type="button" id="btnDescargarMd" class="btn-lateral">📝 Descargar .MD</button>
+        </div>
+      </aside>
+
+    </div>
+  </main>
+
+  <!-- ==================== VISTA 2: HISTORIAL ==================== -->
+  <section id="vistaHistorial" class="vista-panel" aria-label="Historial de dictados">
+
+    <!-- Filtros, búsqueda y agrupación -->
+    <div class="historial-barra-filtros">
+      <div class="campo-meta">
+        <label for="filtroBusqueda">Buscar en historial</label>
+        <input type="search" id="filtroBusqueda" placeholder="Título, contenido, grupo o etiqueta...">
+      </div>
+
+      <div class="campo-meta">
+        <label for="filtroGrupo">Filtrar por grupo</label>
+        <select id="filtroGrupo">
+          <option value="">Todos los grupos</option>
+        </select>
+      </div>
+
+      <div class="campo-meta">
+        <label for="filtroEtiqueta">Filtrar por etiqueta</label>
+        <select id="filtroEtiqueta">
+          <option value="">Todas las etiquetas</option>
+        </select>
+      </div>
+
+      <div class="campo-meta">
+        <label for="selAgruparPor">Agrupar lista por</label>
+        <select id="selAgruparPor">
+          <option value="ninguno">Sin agrupar (recientes)</option>
+          <option value="grupo">Grupo</option>
+          <option value="etiqueta">Etiqueta</option>
+          <option value="fecha">Fecha</option>
+        </select>
+      </div>
+
+      <div class="acciones-doc">
+        <button type="button" id="btnNuevoDesdeHistorial">➕ Nuevo dictado</button>
+      </div>
+    </div>
+
+    <!-- Acciones por lote y respaldo JSON -->
+    <div class="historial-acciones-masivas">
+      <div class="lote-controles">
+        <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" id="chkSeleccionarTodos"> Seleccionar visibles
+        </label>
+        <span id="contadorSeleccionados" style="color:var(--muted);">0 seleccionados</span>
+        <input type="text" id="inputGrupoLote" list="listaGruposDatalist" placeholder="Grupo para lote..." style="width:160px;">
+        <button type="button" id="btnAplicarGrupoLote" class="btn-mini" disabled>📁 Agrupar</button>
+        <input type="text" id="inputTagLote" placeholder="Etiqueta para lote..." style="width:165px;">
+        <button type="button" id="btnAplicarTagLote" class="btn-mini" disabled>🏷️ Etiquetar</button>
+        <button type="button" id="btnBorrarLote" class="btn-mini btn-peligro" disabled>🗑️ Borrar sel.</button>
+      </div>
+
+      <div class="lote-controles">
+        <button type="button" id="btnExportarJson" class="btn-mini">📤 Exportar historial (.json)</button>
+        <button type="button" id="btnImportarJson" class="btn-mini">📥 Importar (.json)</button>
+        <input type="file" id="inputArchivoJson" accept="application/json,.json" style="display:none;">
+      </div>
+    </div>
+
+    <div id="contenedorHistorial"></div>
+  </section>
+
+  <!-- ==================== MODAL EDITAR / VER LOG ==================== -->
+  <div id="modalEditarDoc" class="modal-fondo" role="dialog" aria-modal="true" aria-labelledby="tituloModalDoc">
+    <div class="modal-caja">
+      <div class="modal-cabecera">
+        <h2 id="tituloModalDoc">Editar dictado e historial de eventos</h2>
+        <button type="button" id="btnCerrarModal" class="btn-mini">✖ Cerrar</button>
+      </div>
+
+      <div class="campo-meta">
+        <label for="modalInputTitulo">Título</label>
+        <input type="text" id="modalInputTitulo" placeholder="Título del dictado">
+      </div>
+
+      <div class="modal-grid">
+        <div class="campo-meta">
+          <label for="modalInputGrupo">Grupo</label>
+          <input type="text" id="modalInputGrupo" list="listaGruposDatalist" placeholder="Ej: General, Trabajo...">
+        </div>
+        <div class="campo-meta">
+          <label for="modalInputTags">Etiquetas (separadas por coma)</label>
+          <input type="text" id="modalInputTags" placeholder="Ej: reunión, importante">
+        </div>
+      </div>
+
+      <div id="modalSugerenciasTags" style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:14px;"></div>
+
+      <div class="campo-meta">
+        <label for="modalTextareaTexto">Contenido del dictado</label>
+        <textarea id="modalTextareaTexto"></textarea>
+      </div>
+
+      <div class="campo-meta">
+        <label>Log de actividad de este dictado</label>
+        <div id="modalListaLog" class="lista-log-eventos"></div>
+      </div>
+
+      <div class="modal-pie">
+        <button type="button" id="modalBtnBorrar" class="btn-peligro">🗑️ Borrar dictado</button>
+        <button type="button" id="modalBtnGuardarYRetomar" class="btn-retomar">▶️ Guardar y retomar en editor</button>
+        <button type="button" id="modalBtnGuardar">💾 Guardar cambios</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL AGREGAR / EDITAR COMANDO DE VOZ ==================== -->
+  <div id="modalComandoVoz" class="modal-fondo" role="dialog" aria-modal="true" aria-labelledby="tituloModalComando">
+    <div class="modal-caja modal-comando-caja">
+      <div class="modal-cabecera">
+        <h2 id="tituloModalComando">Agregar comando de voz</h2>
+        <button type="button" id="cmdBtnCerrarX" class="btn-mini">✖ Cerrar</button>
+      </div>
+
+      <div class="campo-meta">
+        <label for="cmdInputPalabras">Palabra(s) clave de voz</label>
+        <input type="text" id="cmdInputPalabras" placeholder="Ej: arroba   o   punto | punto seguido">
+        <span class="ayuda-campo">Escribe la palabra o frase exacta que dirás. Puedes separar varios sinónimos con <code>|</code>.</span>
+      </div>
+
+      <div class="campo-meta">
+        <label for="cmdSelectTipo">Tecla o efecto que va a producir</label>
+        <select id="cmdSelectTipo">
+          <optgroup label="Escritura y teclas de texto">
+            <option value="texto_pegado">Signo o tecla pegado a la palabra anterior (ej: . , ; : % ))</option>
+            <option value="texto_espaciado">Insertar texto, símbolo o frase (con espacio normal)</option>
+            <option value="enter">Tecla Enter — Salto de línea simple (\n)</option>
+            <option value="nuevo_parrafo">Punto y aparte — Nuevo párrafo (. + 2 saltos)</option>
+            <option value="tab">Tecla Tab — Tabulación (\t)</option>
+            <option value="envolver">Signo doble de apertura y cierre (ej: ¿? ¡! () "" [])</option>
+          </optgroup>
+          <optgroup label="Teclas de borrado y edición">
+            <option value="borrar_caracter">Tecla Retroceso (Backspace) — Borrar 1 carácter o selección</option>
+            <option value="borrar_palabra">Borrar última palabra</option>
+            <option value="limpiar_todo">Limpiar todo el texto</option>
+            <option value="deshacer">Deshacer último bloque de voz</option>
+          </optgroup>
+          <optgroup label="Acciones del editor">
+            <option value="copiar_todo">Copiar todo el texto al portapapeles</option>
+            <option value="guardar">Guardar dictado en historial</option>
+            <option value="pausar_dictado">Pausar dictado de voz</option>
+            <option value="detener_dictado">Detener dictado de voz</option>
+          </optgroup>
+        </select>
+      </div>
+
+      <!-- Valor para texto_pegado o texto_espaciado -->
+      <div class="campo-meta" id="cmdGrupoValor">
+        <label for="cmdInputValor">Carácter, texto o tecla a insertar</label>
+        <input type="text" id="cmdInputValor" placeholder="Ej: @  o  ...  o  —  o  Atentamente,\n">
+        <div class="chips-rapidos" id="cmdChipsRapidosValor">
+          <button type="button" class="btn-mini" data-val=".">.</button>
+          <button type="button" class="btn-mini" data-val=",">,</button>
+          <button type="button" class="btn-mini" data-val=";">;</button>
+          <button type="button" class="btn-mini" data-val=":">:</button>
+          <button type="button" class="btn-mini" data-val="...">...</button>
+          <button type="button" class="btn-mini" data-val="-">-</button>
+          <button type="button" class="btn-mini" data-val="—">—</button>
+          <button type="button" class="btn-mini" data-val="@">@</button>
+          <button type="button" class="btn-mini" data-val="%">%</button>
+          <button type="button" class="btn-mini" data-val="\n">Salto (\n)</button>
+          <button type="button" class="btn-mini" data-val="\t">Tab (\t)</button>
+        </div>
+        <span class="ayuda-campo">Puedes escribir <code>\n</code> para salto de línea o <code>\t</code> para tabulación.</span>
+      </div>
+
+      <!-- Valores para envolver -->
+      <div id="cmdGrupoEnvolver" style="display:none;">
+        <div class="modal-grid">
+          <div class="campo-meta">
+            <label for="cmdInputAbrir">Signo / texto de apertura</label>
+            <input type="text" id="cmdInputAbrir" placeholder="Ej: ¿  o  (  o  «  o  &quot;">
+          </div>
+          <div class="campo-meta">
+            <label for="cmdInputCerrar">Signo / texto de cierre</label>
+            <input type="text" id="cmdInputCerrar" placeholder="Ej: ?  o  )  o  »  o  &quot;">
+          </div>
+        </div>
+        <div class="chips-rapidos" id="cmdChipsRapidosEnvolver" style="margin-top:6px;">
+          <button type="button" class="btn-mini" data-abrir="¿" data-cerrar="?">¿ ... ?</button>
+          <button type="button" class="btn-mini" data-abrir="¡" data-cerrar="!">¡ ... !</button>
+          <button type="button" class="btn-mini" data-abrir="(" data-cerrar=")">( ... )</button>
+          <button type="button" class="btn-mini" data-abrir="[" data-cerrar="]">[ ... ]</button>
+          <button type="button" class="btn-mini" data-abrir='"' data-cerrar='"'>" ... "</button>
+          <button type="button" class="btn-mini" data-abrir="«" data-cerrar="»">« ... »</button>
+        </div>
+      </div>
+
+      <!-- Descripción automática del efecto fijo -->
+      <div id="cmdInfoEfecto" class="caja-info-comando" style="display:none;"></div>
+
+      <div class="campo-meta">
+        <label for="cmdInputDescripcion">Descripción (opcional)</label>
+        <input type="text" id="cmdInputDescripcion" placeholder="Se genera automáticamente si se deja vacía">
+      </div>
+
+      <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;">
+        <input type="checkbox" id="cmdChkActivo" checked style="width:17px;height:17px;"> Comando activo
+      </label>
+
+      <div class="modal-pie">
+        <button type="button" id="cmdBtnBorrar" class="btn-peligro" style="display:none;">🗑️ Borrar comando</button>
+        <button type="button" id="cmdBtnCancelar">Cancelar</button>
+        <button type="button" id="cmdBtnGuardar" class="btn-retomar">💾 Guardar comando</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== ELEMENTOS DOM ====================
+    const cabeceraApp = document.querySelector('.cabecera-app');
+    const tabEditor = document.getElementById('tabEditor');
+    const tabHistorial = document.getElementById('tabHistorial');
+    const vistaEditor = document.getElementById('vistaEditor');
+    const vistaHistorial = document.getElementById('vistaHistorial');
+    const badgeTotalHistorial = document.getElementById('badgeTotalHistorial');
+
+    const inputTituloDoc = document.getElementById('inputTituloDoc');
+    const inputGrupoDoc = document.getElementById('inputGrupoDoc');
+    const inputTagsDoc = document.getElementById('inputTagsDoc');
+    const listaGruposDatalist = document.getElementById('listaGruposDatalist');
+    const btnGuardarAhora = document.getElementById('btnGuardarAhora');
+    const btnNuevoDoc = document.getElementById('btnNuevoDoc');
+    const infoDocActivo = document.getElementById('infoDocActivo');
+
+    const btnGrabar = document.getElementById('btnGrabar');
+    const btnModo = document.getElementById('btnModo');
+    const btnPausa = document.getElementById('btnPausa');
+    const btnDetener = document.getElementById('btnDetener');
+    const btnEnviar = document.getElementById('btnEnviar');
+    const btnProbarMic = document.getElementById('btnProbarMic');
+    const btnDeshacer = document.getElementById('btnDeshacer');
+    const btnCopiar = document.getElementById('btnCopiar');
+    const btnDescargarTxt = document.getElementById('btnDescargarTxt');
+    const btnDescargarMd = document.getElementById('btnDescargarMd');
+    const btnLimpiar = document.getElementById('btnLimpiar');
+
+    const selIdioma = document.getElementById('selIdioma');
+    const selTema = document.getElementById('selTema');
+    const rangoFuente = document.getElementById('rangoFuente');
+    const valorFuente = document.getElementById('valorFuente');
+    const inputEndpoint = document.getElementById('inputEndpoint');
+
+    const resultado = document.getElementById('resultado');
+    const estado = document.getElementById('estado');
+    const estadoAudio = document.getElementById('estadoAudio');
+    const contadorAutoapagado = document.getElementById('contadorAutoapagado');
+    const enviado = document.getElementById('enviado');
+    const contadorTexto = document.getElementById('contadorTexto');
+    const estadoGuardado = document.getElementById('estadoGuardado');
+    const contenedorBarraSilencio = document.getElementById('contenedorBarraSilencio');
+    const barraSilencio = document.getElementById('barraSilencio');
+    const contenedorBarraMic = document.getElementById('contenedorBarraMic');
+    const barraNivelMic = document.getElementById('barraNivelMic');
+
+    // Controles Comandos de Voz Editables
+    const contadorComandosActivos = document.getElementById('contadorComandosActivos');
+    const btnAgregarComando = document.getElementById('btnAgregarComando');
+    const btnRestaurarComandos = document.getElementById('btnRestaurarComandos');
+    const filtroComandos = document.getElementById('filtroComandos');
+    const tbodyComandosVoz = document.getElementById('tbodyComandosVoz');
+
+    // Modal Comando de Voz
+    const modalComandoVoz = document.getElementById('modalComandoVoz');
+    const tituloModalComando = document.getElementById('tituloModalComando');
+    const cmdBtnCerrarX = document.getElementById('cmdBtnCerrarX');
+    const cmdInputPalabras = document.getElementById('cmdInputPalabras');
+    const cmdSelectTipo = document.getElementById('cmdSelectTipo');
+    const cmdGrupoValor = document.getElementById('cmdGrupoValor');
+    const cmdInputValor = document.getElementById('cmdInputValor');
+    const cmdChipsRapidosValor = document.getElementById('cmdChipsRapidosValor');
+    const cmdGrupoEnvolver = document.getElementById('cmdGrupoEnvolver');
+    const cmdInputAbrir = document.getElementById('cmdInputAbrir');
+    const cmdInputCerrar = document.getElementById('cmdInputCerrar');
+    const cmdChipsRapidosEnvolver = document.getElementById('cmdChipsRapidosEnvolver');
+    const cmdInfoEfecto = document.getElementById('cmdInfoEfecto');
+    const cmdInputDescripcion = document.getElementById('cmdInputDescripcion');
+    const cmdChkActivo = document.getElementById('cmdChkActivo');
+    const cmdBtnBorrar = document.getElementById('cmdBtnBorrar');
+    const cmdBtnCancelar = document.getElementById('cmdBtnCancelar');
+    const cmdBtnGuardar = document.getElementById('cmdBtnGuardar');
+
+    // Controles Historial
+    const filtroBusqueda = document.getElementById('filtroBusqueda');
+    const filtroGrupo = document.getElementById('filtroGrupo');
+    const filtroEtiqueta = document.getElementById('filtroEtiqueta');
+    const selAgruparPor = document.getElementById('selAgruparPor');
+    const btnNuevoDesdeHistorial = document.getElementById('btnNuevoDesdeHistorial');
+    const chkSeleccionarTodos = document.getElementById('chkSeleccionarTodos');
+    const contadorSeleccionados = document.getElementById('contadorSeleccionados');
+    const inputGrupoLote = document.getElementById('inputGrupoLote');
+    const btnAplicarGrupoLote = document.getElementById('btnAplicarGrupoLote');
+    const inputTagLote = document.getElementById('inputTagLote');
+    const btnAplicarTagLote = document.getElementById('btnAplicarTagLote');
+    const btnBorrarLote = document.getElementById('btnBorrarLote');
+    const btnExportarJson = document.getElementById('btnExportarJson');
+    const btnImportarJson = document.getElementById('btnImportarJson');
+    const inputArchivoJson = document.getElementById('inputArchivoJson');
+    const contenedorHistorial = document.getElementById('contenedorHistorial');
+
+    // Modal Editar Dictado
+    const modalEditarDoc = document.getElementById('modalEditarDoc');
+    const btnCerrarModal = document.getElementById('btnCerrarModal');
+    const modalInputTitulo = document.getElementById('modalInputTitulo');
+    const modalInputGrupo = document.getElementById('modalInputGrupo');
+    const modalInputTags = document.getElementById('modalInputTags');
+    const modalSugerenciasTags = document.getElementById('modalSugerenciasTags');
+    const modalTextareaTexto = document.getElementById('modalTextareaTexto');
+    const modalListaLog = document.getElementById('modalListaLog');
+    const modalBtnBorrar = document.getElementById('modalBtnBorrar');
+    const modalBtnGuardar = document.getElementById('modalBtnGuardar');
+    const modalBtnGuardarYRetomar = document.getElementById('modalBtnGuardarYRetomar');
+
+    // ==================== ALTURA CABECERA FIJA ====================
+    function actualizarAlturaCabecera() {
+      if (!cabeceraApp) return;
+      document.documentElement.style.setProperty('--cabecera-h', cabeceraApp.offsetHeight + 'px');
+    }
+
+    if (window.ResizeObserver && cabeceraApp) {
+      new ResizeObserver(actualizarAlturaCabecera).observe(cabeceraApp);
+    } else {
+      window.addEventListener('resize', actualizarAlturaCabecera);
+    }
+    actualizarAlturaCabecera();
+
+    // ==================== CONSTANTES Y ESTADO ====================
+    const STORAGE_TEXTO = 'editor_hibrido_borrador_v1';
+    const STORAGE_CONFIG = 'editor_hibrido_config_v1';
+    const STORAGE_COMANDOS = 'editor_hibrido_comandos_v1';
+    const DB_NAME = 'EditorHibridoDB';
+    const DB_VERSION = 1;
+    const STORE_DICTADOS = 'dictados';
+
+    let db = null;
+    let vistaActual = 'editor';
+    let docActivoId = null;
+    let docActivoCreadoEn = Date.now();
+    let docActivoLog = [];
+    let cacheDictados = [];
+    const idsSeleccionados = new Set();
+    let modalDocIdActual = null;
+    let modalComandoIdActual = null;
+    let timerGuardadoIDB = null;
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    let recognition = null;
+    let modoContinuo = true;
+    let escuchando = false;
+    let pausado = false;
+    let detenidoManualmente = false;
+    let inicioInsercion = 0;
+    let finSeleccion = 0;
+    let largoProvisionalAnterior = 0;
+    let yaGuardoEnProvisional = false;
+    let habiaSeleccionEnBloque = false;
+
+    let erroresConsecutivos = 0;
+    const MAX_ERRORES_CONSECUTIVOS = 2;
+    let reintentosInicio = 0;
+    const MAX_REINTENTOS_INICIO = 5;
+    let temporizadorReinicio = null;
+
+    const indicesFinalizados = new Set();
+
+    let temporizadorSilencio = null;
+    let intervaloBarraSilencio = null;
+    let inicioSilencioTimestamp = 0;
+    const TIEMPO_SILENCIO_MS = 3000;
+
+    const TIEMPO_AUTOAPAGADO_MS = 15000;
+    let finAutoapagadoTimestamp = 0;
+    let intervaloAutoapagado = null;
+
+    const historialVoz = [];
+    const MAX_HISTORIAL = 30;
+
+    let probandoMic = false;
+    let streamPruebaMic = null;
+    let audioCtxPrueba = null;
+    let animFramePrueba = null;
+
+    // ==================== COMANDOS DE VOZ EDITABLES ====================
+    const COMANDOS_PREDETERMINADOS = [
+      {
+        id: 'cmd_punto',
+        palabras: 'punto | punto seguido',
+        tipo: 'texto_pegado',
+        valor: '.',
+        abrir: '',
+        cerrar: '',
+        descripcion: 'Inserta un punto y capitaliza automáticamente la palabra siguiente.',
+        activo: true
+      },
+      {
+        id: 'cmd_punto_aparte',
+        palabras: 'punto aparte | nuevo párrafo',
+        tipo: 'nuevo_parrafo',
+        valor: '',
+        abrir: '',
+        cerrar: '',
+        descripcion: 'Cierra la oración con punto, deja una línea en blanco e inicia un párrafo nuevo con mayúscula.',
+        activo: true
+      },
+      {
+        id: 'cmd_coma',
+        palabras: 'coma',
+        tipo: 'texto_pegado',
+        valor: ',',
+        abrir: '',
+        cerrar: '',
+        descripcion: 'Inserta una coma pegada a la palabra anterior.',
+        activo: true
+      },
+      {
+        id: 'cmd_dos_puntos',
+        palabras: 'dos puntos',
+        tipo: 'texto_pegado',
+        valor: ':',
+        abrir: '',
+        cerrar: '',
+        descripcion: 'Inserta dos puntos pegados a la palabra anterior.',
+        activo: true
+      },
+      {
+        id: 'cmd_punto_coma',
+        palabras: 'punto y coma',
+        tipo: 'texto_pegado',
+        valor: ';',
+        abrir: '',
+        cerrar: '',
+        descripcion: 'Inserta punto y coma pegado a la palabra anterior.',
+        activo: true
+      },
+      {
+        id: 'cmd_nueva_linea',
+        palabras: 'nueva línea',
+        tipo: 'enter',
+        valor: '',
+        abrir: '',
+        cerrar: '',
+        descripcion: 'Baja a la línea siguiente sin punto previo y capitaliza la primera palabra.',
+        activo: true
+      },
+      {
+        id: 'cmd_interrogacion',
+        palabras: 'signo interrogación | signo de interrogación',
+        tipo: 'envolver',
+        valor: '',
+        abrir: '¿',
+        cerrar: '?',
+        descripcion: 'Si se dice solo, inserta ¿? con el cursor al centro; si se sigue hablando, envuelve la pregunta completa.',
+        activo: true
+      },
+      {
+        id: 'cmd_exclamacion',
+        palabras: 'signo exclamación | signo de exclamación',
+        tipo: 'envolver',
+        valor: '',
+        abrir: '¡',
+        cerrar: '!',
+        descripcion: 'Si se dice solo, inserta ¡! con el cursor al centro; si se sigue hablando, envuelve la exclamación completa.',
+        activo: true
+      },
+      {
+        id: 'cmd_borrar',
+        palabras: 'borrar',
+        tipo: 'borrar_caracter',
+        valor: '',
+        abrir: '',
+        cerrar: '',
+        descripcion: 'Elimina el texto seleccionado o borra 1 carácter hacia atrás desde el cursor (al final del bloque).',
+        activo: true
+      },
+      {
+        id: 'cmd_borrar_palabra',
+        palabras: 'borrar última palabra',
+        tipo: 'borrar_palabra',
+        valor: '',
+        abrir: '',
+        cerrar: '',
+        descripcion: 'Borra la última palabra escrita antes del cursor (al final del bloque).',
+        activo: true
+      },
+      {
+        id: 'cmd_limpiar',
+        palabras: 'limpiar todo',
+        tipo: 'limpiar_todo',
+        valor: '',
+        abrir: '',
+        cerrar: '',
+        descripcion: 'Borra todo el texto del editor (se puede recuperar con Deshacer voz).',
+        activo: true
+      }
+    ];
+
+    const INFO_EFECTOS_FIJOS = {
+      enter: {
+        etiqueta: 'Tecla Enter (Salto de línea)',
+        desc: 'Inserta un salto de línea simple (Enter) y capitaliza la primera palabra de la línea siguiente.'
+      },
+      nuevo_parrafo: {
+        etiqueta: 'Punto y aparte (Nuevo párrafo)',
+        desc: 'Cierra la oración con punto, deja una línea en blanco (. + 2 saltos) e inicia un párrafo nuevo con mayúscula.'
+      },
+      tab: {
+        etiqueta: 'Tecla Tab (Tabulación)',
+        desc: 'Inserta un carácter de tabulación (\\t) en la posición del cursor.'
+      },
+      borrar_caracter: {
+        etiqueta: 'Tecla Retroceso (Backspace)',
+        desc: 'Si se dice al final del bloque, elimina el texto seleccionado o borra 1 carácter hacia atrás.'
+      },
+      borrar_palabra: {
+        etiqueta: 'Borrar última palabra',
+        desc: 'Si se dice al final del bloque, borra la última palabra escrita antes del cursor.'
+      },
+      limpiar_todo: {
+        etiqueta: 'Limpiar todo el texto',
+        desc: 'Si se dice al final del bloque, vacía todo el editor (recuperable con Deshacer voz).'
+      },
+      deshacer: {
+        etiqueta: 'Deshacer último bloque de voz',
+        desc: 'Si se dice al final del bloque, revierte la última inserción o cambio realizado por voz.'
+      },
+      copiar_todo: {
+        etiqueta: 'Copiar todo al portapapeles',
+        desc: 'Si se dice al final del bloque, copia todo el contenido actual del editor al portapapeles.'
+      },
+      guardar: {
+        etiqueta: 'Guardar en historial (IndexedDB)',
+        desc: 'Si se dice al final del bloque, guarda inmediatamente el dictado actual en el historial.'
+      },
+      pausar_dictado: {
+        etiqueta: 'Pausar dictado',
+        desc: 'Si se dice al final del bloque, pone el reconocimiento de voz en pausa.'
+      },
+      detener_dictado: {
+        etiqueta: 'Detener dictado',
+        desc: 'Si se dice al final del bloque, apaga el micrófono y detiene el dictado.'
+      }
+    };
+
+    const TIPOS_ACCION_FINAL = new Set([
+      'borrar_caracter',
+      'borrar_palabra',
+      'limpiar_todo',
+      'deshacer',
+      'copiar_todo',
+      'guardar',
+      'pausar_dictado',
+      'detener_dictado'
+    ]);
+
+    let comandosVoz = [];
+    let comandosCompilados = {
+      inlineRegex: null,
+      inlineMap: new Map(),
+      envolverRegex: null,
+      envolverMap: new Map(),
+      envolverList: [],
+      accionesLista: [],
+      regexFinAbierto: /[\s\n¿¡]$/,
+      regexCierreDespuesCursor: /^[ \t]*([?!])/
+    };
+
+    function clonarComandosPredeterminados() {
+      return COMANDOS_PREDETERMINADOS.map(c => ({ ...c }));
+    }
+
+    function escaparRegex(str) {
+      return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function normalizarAlias(alias) {
+      return (alias || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
+    function extraerAliases(palabrasStr) {
+      const vistos = new Set();
+      return (palabrasStr || '')
+        .split('|')
+        .map(p => p.trim().replace(/\s+/g, ' '))
+        .filter(p => {
+          if (!p) return false;
+          const norm = p.toLowerCase();
+          if (vistos.has(norm)) return false;
+          vistos.add(norm);
+          return true;
+        });
+    }
+
+    function codificarSecuencias(str) {
+      return (str || '')
+        .replace(/\\/g, '\\\\')
+        .replace(/\n/g, '\\n')
+        .replace(/\t/g, '\\t');
+    }
+
+    function decodificarSecuencias(str) {
+      return (str || '').replace(/\\(n|t|\\)/g, (_, ch) => {
+        if (ch === 'n') return '\n';
+        if (ch === 't') return '\t';
+        return '\\';
+      });
+    }
+
+    function aliasAPatronRegex(alias) {
+      return escaparRegex(alias).replace(/\\\s+| +/g, '\\s+');
+    }
+
+    function guardarComandosVozEnStorage() {
+      try {
+        localStorage.setItem(STORAGE_COMANDOS, JSON.stringify(comandosVoz));
+      } catch (e) {}
+    }
+
+    function compilarComandosVoz() {
+      const inlinePares = [];
+      const inlineMap = new Map();
+      const envolverPares = [];
+      const envolverMap = new Map();
+      const envolverList = [];
+      const accionesLista = [];
+      const charsApertura = new Set(['¿', '¡']);
+      const charsCierre = new Set(['?', '!']);
+
+      for (const cmd of comandosVoz) {
+        if (!cmd || cmd.activo === false) continue;
+        const aliases = extraerAliases(cmd.palabras);
+        if (aliases.length === 0) continue;
+
+        if (TIPOS_ACCION_FINAL.has(cmd.tipo)) {
+          for (const alias of aliases) {
+            const norm = normalizarAlias(alias);
+            const patron = new RegExp(`(?:^|\\s)${aliasAPatronRegex(alias)}[.!?]?$`, 'i');
+            accionesLista.push({ alias: norm, patron, comando: cmd });
+          }
+        } else if (cmd.tipo === 'envolver') {
+          if (!cmd.abrir && !cmd.cerrar) continue;
+          envolverList.push(cmd);
+          if (cmd.abrir) charsApertura.add(cmd.abrir.slice(-1));
+          if (cmd.cerrar) charsCierre.add(cmd.cerrar[0]);
+          for (const alias of aliases) {
+            const norm = normalizarAlias(alias);
+            if (!envolverMap.has(norm)) {
+              envolverMap.set(norm, cmd);
+              envolverPares.push({ alias: norm, patron: aliasAPatronRegex(alias) });
+            }
+          }
+        } else {
+          for (const alias of aliases) {
+            const norm = normalizarAlias(alias);
+            if (!inlineMap.has(norm)) {
+              inlineMap.set(norm, cmd);
+              inlinePares.push({ alias: norm, patron: aliasAPatronRegex(alias) });
+            }
+          }
+        }
+      }
+
+      inlinePares.sort((a, b) => b.alias.length - a.alias.length);
+      envolverPares.sort((a, b) => b.alias.length - a.alias.length);
+      accionesLista.sort((a, b) => b.alias.length - a.alias.length);
+
+      let inlineRegex = null;
+      if (inlinePares.length > 0) {
+        const union = inlinePares.map(p => p.patron).join('|');
+        inlineRegex = new RegExp(`([ \\t]*)(${union})([.!?]?)(?=$|[\\s.,;:!?¿¡()\\[\\]"'])`, 'gi');
+      }
+
+      let envolverRegex = null;
+      if (envolverPares.length > 0) {
+        const unionEnv = envolverPares.map(p => p.patron).join('|');
+        envolverRegex = new RegExp(
+          `([ \\t]*)(${unionEnv})(?=$|[\\s.,;:!?¿¡()\\[\\]"'])[.,!?]?[ \\t]*([\\s\\S]*?)(?=\\n|[ \\t]*(?:${unionEnv})(?=$|[\\s.,;:!?¿¡()\\[\\]"'])|$)`,
+          'gi'
+        );
+      }
+
+      const aperturaEscapada = Array.from(charsApertura).map(escaparRegex).join('');
+      const cierreEscapado = Array.from(charsCierre).map(escaparRegex).join('');
+
+      comandosCompilados = {
+        inlineRegex,
+        inlineMap,
+        envolverRegex,
+        envolverMap,
+        envolverList,
+        accionesLista,
+        regexFinAbierto: new RegExp(`[\\s\\n${aperturaEscapada}]$`),
+        regexCierreDespuesCursor: new RegExp(`^[ \\t]*([${cierreEscapado}])`)
+      };
+    }
+
+    function cargarComandosVoz() {
+      try {
+        const raw = localStorage.getItem(STORAGE_COMANDOS);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            comandosVoz = parsed.map(c => ({
+              id: c.id || ('cmd_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+              palabras: String(c.palabras || ''),
+              tipo: String(c.tipo || 'texto_pegado'),
+              valor: String(c.valor || ''),
+              abrir: String(c.abrir || ''),
+              cerrar: String(c.cerrar || ''),
+              descripcion: String(c.descripcion || ''),
+              activo: c.activo !== false
+            }));
+          } else {
+            comandosVoz = clonarComandosPredeterminados();
+          }
+        } else {
+          comandosVoz = clonarComandosPredeterminados();
+        }
+      } catch (e) {
+        comandosVoz = clonarComandosPredeterminados();
+      }
+      compilarComandosVoz();
+      renderizarTablaComandos();
+    }
+
+    function obtenerTextoEfectoVisible(cmd) {
+      if (cmd.tipo === 'texto_pegado') {
+        const v = codificarSecuencias(cmd.valor);
+        return { codigo: v, etiqueta: 'Pegado a palabra' };
+      }
+      if (cmd.tipo === 'texto_espaciado') {
+        const v = codificarSecuencias(cmd.valor);
+        return { codigo: v, etiqueta: 'Texto / símbolo' };
+      }
+      if (cmd.tipo === 'envolver') {
+        return { codigo: `${cmd.abrir}... ${cmd.cerrar}`, etiqueta: 'Signo doble' };
+      }
+      const info = INFO_EFECTOS_FIJOS[cmd.tipo];
+      return { codigo: info ? info.etiqueta : cmd.tipo, etiqueta: '' };
+    }
+
+    function obtenerDescripcionAutomatica(cmd) {
+      if (cmd.descripcion && cmd.descripcion.trim()) return cmd.descripcion.trim();
+      if (cmd.tipo === 'texto_pegado') {
+        return `Inserta "${codificarSecuencias(cmd.valor)}" pegado a la palabra anterior.`;
+      }
+      if (cmd.tipo === 'texto_espaciado') {
+        return `Inserta "${codificarSecuencias(cmd.valor)}" respetando espacios entre palabras.`;
+      }
+      if (cmd.tipo === 'envolver') {
+        return `Si se dice solo, inserta ${cmd.abrir}${cmd.cerrar} con el cursor al centro; si se sigue hablando, envuelve la frase.`;
+      }
+      return INFO_EFECTOS_FIJOS[cmd.tipo]?.desc || 'Efecto personalizado.';
+    }
+
+    function renderizarTablaComandos() {
+      const activos = comandosVoz.filter(c => c.activo !== false).length;
+      contadorComandosActivos.textContent = String(activos);
+
+      const q = (filtroComandos.value || '').trim().toLowerCase();
+      const lista = comandosVoz.filter(cmd => {
+        if (!q) return true;
+        const efecto = obtenerTextoEfectoVisible(cmd);
+        const desc = obtenerDescripcionAutomatica(cmd);
+        return (
+          cmd.palabras.toLowerCase().includes(q) ||
+          efecto.codigo.toLowerCase().includes(q) ||
+          efecto.etiqueta.toLowerCase().includes(q) ||
+          desc.toLowerCase().includes(q)
+        );
+      });
+
+      tbodyComandosVoz.innerHTML = '';
+
+      if (lista.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 5;
+        td.style.textAlign = 'center';
+        td.style.color = 'var(--muted)';
+        td.textContent = comandosVoz.length === 0
+          ? 'No hay comandos configurados. Usa "Agregar comando" o "Restaurar predeterminados".'
+          : 'No hay comandos que coincidan con la búsqueda.';
+        tr.appendChild(td);
+        tbodyComandosVoz.appendChild(tr);
+        return;
+      }
+
+      for (const cmd of lista) {
+        const tr = document.createElement('tr');
+        if (cmd.activo === false) tr.classList.add('comando-inactivo');
+
+        // 1. Activo
+        const tdActivo = document.createElement('td');
+        const chk = document.createElement('input');
+        chk.type = 'checkbox';
+        chk.checked = cmd.activo !== false;
+        chk.title = 'Activar o desactivar comando';
+        chk.addEventListener('change', () => {
+          cmd.activo = chk.checked;
+          guardarComandosVozEnStorage();
+          compilarComandosVoz();
+          renderizarTablaComandos();
+        });
+        tdActivo.appendChild(chk);
+        tr.appendChild(tdActivo);
+
+        // 2. Palabras clave
+        const tdPalabras = document.createElement('td');
+        const aliases = extraerAliases(cmd.palabras);
+        if (aliases.length === 0) {
+          tdPalabras.textContent = '(sin palabra clave)';
+        } else {
+          aliases.forEach(al => {
+            const sp = document.createElement('span');
+            sp.className = 'alias-badge';
+            sp.textContent = `"${al}"`;
+            tdPalabras.appendChild(sp);
+          });
+        }
+        tr.appendChild(tdPalabras);
+
+        // 3. Tecla / efecto
+        const tdEfecto = document.createElement('td');
+        const ef = obtenerTextoEfectoVisible(cmd);
+        const code = document.createElement('code');
+        code.textContent = ef.codigo;
+        tdEfecto.appendChild(code);
+        if (ef.etiqueta) {
+          const small = document.createElement('div');
+          small.style.fontSize = '12px';
+          small.style.color = 'var(--muted)';
+          small.style.marginTop = '3px';
+          small.textContent = ef.etiqueta;
+          tdEfecto.appendChild(small);
+        }
+        tr.appendChild(tdEfecto);
+
+        // 4. Descripción
+        const tdDesc = document.createElement('td');
+        tdDesc.textContent = obtenerDescripcionAutomatica(cmd);
+        tr.appendChild(tdDesc);
+
+        // 5. Acciones
+        const tdAcc = document.createElement('td');
+        const divAcc = document.createElement('div');
+        divAcc.className = 'acciones-fila';
+
+        const btnEditar = document.createElement('button');
+        btnEditar.type = 'button';
+        btnEditar.className = 'btn-mini';
+        btnEditar.textContent = '✏️ Editar';
+        btnEditar.addEventListener('click', () => abrirModalComando(cmd.id));
+
+        const btnBorrar = document.createElement('button');
+        btnBorrar.type = 'button';
+        btnBorrar.className = 'btn-mini btn-peligro';
+        btnBorrar.textContent = '🗑️';
+        btnBorrar.title = 'Eliminar comando';
+        btnBorrar.addEventListener('click', () => {
+          if (!confirm(`¿Eliminar el comando "${cmd.palabras}"?`)) return;
+          comandosVoz = comandosVoz.filter(c => c.id !== cmd.id);
+          guardarComandosVozEnStorage();
+          compilarComandosVoz();
+          renderizarTablaComandos();
+        });
+
+        divAcc.appendChild(btnEditar);
+        divAcc.appendChild(btnBorrar);
+        tdAcc.appendChild(divAcc);
+        tr.appendChild(tdAcc);
+
+        tbodyComandosVoz.appendChild(tr);
+      }
+    }
+
+    function actualizarCamposModalComando() {
+      const tipo = cmdSelectTipo.value;
+      const esValor = tipo === 'texto_pegado' || tipo === 'texto_espaciado';
+      const esEnvolver = tipo === 'envolver';
+
+      cmdGrupoValor.style.display = esValor ? 'flex' : 'none';
+      cmdGrupoEnvolver.style.display = esEnvolver ? 'block' : 'none';
+
+      if (!esValor && !esEnvolver) {
+        const info = INFO_EFECTOS_FIJOS[tipo];
+        cmdInfoEfecto.style.display = 'block';
+        cmdInfoEfecto.textContent = info ? `${info.etiqueta}: ${info.desc}` : '';
+      } else {
+        cmdInfoEfecto.style.display = 'none';
+      }
+    }
+
+    function abrirModalComando(id = null) {
+      modalComandoIdActual = id;
+      const existente = id ? comandosVoz.find(c => c.id === id) : null;
+
+      if (existente) {
+        tituloModalComando.textContent = 'Editar comando de voz';
+        cmdInputPalabras.value = existente.palabras || '';
+        cmdSelectTipo.value = existente.tipo || 'texto_pegado';
+        cmdInputValor.value = codificarSecuencias(existente.valor || '');
+        cmdInputAbrir.value = codificarSecuencias(existente.abrir || '');
+        cmdInputCerrar.value = codificarSecuencias(existente.cerrar || '');
+        cmdInputDescripcion.value = existente.descripcion || '';
+        cmdChkActivo.checked = existente.activo !== false;
+        cmdBtnBorrar.style.display = 'inline-flex';
+      } else {
+        tituloModalComando.textContent = 'Agregar comando de voz';
+        cmdInputPalabras.value = '';
+        cmdSelectTipo.value = 'texto_pegado';
+        cmdInputValor.value = '';
+        cmdInputAbrir.value = '';
+        cmdInputCerrar.value = '';
+        cmdInputDescripcion.value = '';
+        cmdChkActivo.checked = true;
+        cmdBtnBorrar.style.display = 'none';
+      }
+
+      actualizarCamposModalComando();
+      modalComandoVoz.classList.add('abierto');
+      cmdInputPalabras.focus();
+    }
+
+    function cerrarModalComando() {
+      modalComandoVoz.classList.remove('abierto');
+      modalComandoIdActual = null;
+    }
+
+    cmdSelectTipo.addEventListener('change', actualizarCamposModalComando);
+
+    cmdChipsRapidosValor.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-val]');
+      if (!btn) return;
+      cmdInputValor.value = btn.dataset.val;
+      cmdInputValor.focus();
+    });
+
+    cmdChipsRapidosEnvolver.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-abrir]');
+      if (!btn) return;
+      cmdInputAbrir.value = btn.dataset.abrir;
+      cmdInputCerrar.value = btn.dataset.cerrar;
+      cmdInputAbrir.focus();
+    });
+
+    btnAgregarComando.addEventListener('click', () => abrirModalComando(null));
+
+    btnRestaurarComandos.addEventListener('click', () => {
+      if (!confirm('¿Restaurar los comandos de voz predeterminados? Se perderán las personalizaciones actuales.')) return;
+      comandosVoz = clonarComandosPredeterminados();
+      guardarComandosVozEnStorage();
+      compilarComandosVoz();
+      renderizarTablaComandos();
+      estado.textContent = 'Comandos de voz predeterminados restaurados.';
+    });
+
+    filtroComandos.addEventListener('input', renderizarTablaComandos);
+
+    cmdBtnCerrarX.addEventListener('click', cerrarModalComando);
+    cmdBtnCancelar.addEventListener('click', cerrarModalComando);
+    modalComandoVoz.addEventListener('click', (e) => {
+      if (e.target === modalComandoVoz) cerrarModalComando();
+    });
+
+    cmdBtnBorrar.addEventListener('click', () => {
+      if (!modalComandoIdActual) return;
+      const existente = comandosVoz.find(c => c.id === modalComandoIdActual);
+      if (!confirm(`¿Eliminar el comando "${existente?.palabras || ''}"?`)) return;
+      comandosVoz = comandosVoz.filter(c => c.id !== modalComandoIdActual);
+      guardarComandosVozEnStorage();
+      compilarComandosVoz();
+      renderizarTablaComandos();
+      cerrarModalComando();
+    });
+
+    cmdBtnGuardar.addEventListener('click', () => {
+      const aliases = extraerAliases(cmdInputPalabras.value);
+      if (aliases.length === 0) {
+        alert('Debes ingresar al menos una palabra clave para activar el comando.');
+        cmdInputPalabras.focus();
+        return;
+      }
+
+      const tipo = cmdSelectTipo.value;
+      const valorDecodificado = decodificarSecuencias(cmdInputValor.value);
+      const abrirDecodificado = decodificarSecuencias(cmdInputAbrir.value);
+      const cerrarDecodificado = decodificarSecuencias(cmdInputCerrar.value);
+
+      if ((tipo === 'texto_pegado' || tipo === 'texto_espaciado') && valorDecodificado.length === 0) {
+        alert('Debes escribir el carácter, texto o tecla que va a insertar este comando.');
+        cmdInputValor.focus();
+        return;
+      }
+
+      if (tipo === 'envolver' && (!abrirDecodificado || !cerrarDecodificado)) {
+        alert('Debes indicar tanto el signo de apertura como el de cierre.');
+        cmdInputAbrir.focus();
+        return;
+      }
+
+      const nuevoRegistro = {
+        id: modalComandoIdActual || ('cmd_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+        palabras: aliases.join(' | '),
+        tipo,
+        valor: (tipo === 'texto_pegado' || tipo === 'texto_espaciado') ? valorDecodificado : '',
+        abrir: tipo === 'envolver' ? abrirDecodificado : '',
+        cerrar: tipo === 'envolver' ? cerrarDecodificado : '',
+        descripcion: cmdInputDescripcion.value.trim(),
+        activo: cmdChkActivo.checked
+      };
+
+      if (modalComandoIdActual) {
+        const idx = comandosVoz.findIndex(c => c.id === modalComandoIdActual);
+        if (idx >= 0) comandosVoz[idx] = nuevoRegistro;
+        else comandosVoz.push(nuevoRegistro);
+      } else {
+        comandosVoz.push(nuevoRegistro);
+      }
+
+      guardarComandosVozEnStorage();
+      compilarComandosVoz();
+      renderizarTablaComandos();
+      cerrarModalComando();
+      estado.textContent = `Comando "${nuevoRegistro.palabras}" guardado y activo al instante.`;
+    });
+
+    // ==================== UTILIDADES ====================
+    function generarId() {
+      return 'doc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+    }
+
+    function parsearEtiquetas(cadena) {
+      if (!cadena) return [];
+      const vistos = new Set();
+      return cadena
+        .split(',')
+        .map(t => t.trim())
+        .filter(t => {
+          if (!t) return false;
+          const lower = t.toLowerCase();
+          if (vistos.has(lower)) return false;
+          vistos.add(lower);
+          return true;
+        });
+    }
+
+    function calcularStatsTexto(texto) {
+      const limpio = texto || '';
+      const palabras = limpio.trim() ? limpio.trim().split(/\s+/).length : 0;
+      const caracteres = limpio.length;
+      const lineas = limpio ? limpio.split('\n').length : 1;
+      return { palabras, caracteres, lineas };
+    }
+
+    function sugerirTitulo(texto) {
+      const primeraLinea = (texto || '')
+        .split('\n')
+        .map(l => l.trim())
+        .find(l => l.length > 0);
+      if (!primeraLinea) return 'Dictado sin título';
+      return primeraLinea.length > 52 ? primeraLinea.slice(0, 52) + '…' : primeraLinea;
+    }
+
+    function formatearFechaHora(ts) {
+      return new Date(ts).toLocaleString([], {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function formatearSoloFecha(ts) {
+      return new Date(ts).toLocaleDateString([], {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      });
+    }
+
+    function estaEditandoOtroCampo() {
+      const activo = document.activeElement;
+      if (!activo) return false;
+      if (activo === resultado) return false;
+      return ['INPUT', 'TEXTAREA', 'SELECT'].includes(activo.tagName);
+    }
+
+    function enfocarEditor(preservarSeleccionActual = true) {
+      if (vistaActual !== 'editor') return;
+      if (modalEditarDoc.classList.contains('abierto')) return;
+      if (modalComandoVoz.classList.contains('abierto')) return;
+      if (estaEditandoOtroCampo()) return;
+
+      if (preservarSeleccionActual) {
+        inicioInsercion = Math.max(0, Math.min(resultado.selectionStart, resultado.value.length));
+        finSeleccion = Math.max(inicioInsercion, Math.min(resultado.selectionEnd, resultado.value.length));
+      }
+      const start = Math.max(0, Math.min(inicioInsercion, resultado.value.length));
+      const end = Math.max(start, Math.min(finSeleccion, resultado.value.length));
+      resultado.focus({ preventScroll: true });
+      resultado.setSelectionRange(start, end);
+    }
+
+    // ==================== INDEXEDDB ====================
+    function abrirDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+          reject(new Error('IndexedDB no disponible en este navegador'));
+          return;
+        }
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains(STORE_DICTADOS)) {
+            const store = database.createObjectStore(STORE_DICTADOS, { keyPath: 'id' });
+            store.createIndex('actualizadoEn', 'actualizadoEn', { unique: false });
+            store.createIndex('grupo', 'grupo', { unique: false });
+          }
+        };
+        req.onsuccess = (e) => {
+          db = e.target.result;
+          resolve(db);
+        };
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbObtenerTodos() {
+      return new Promise((resolve, reject) => {
+        if (!db) return resolve([]);
+        const tx = db.transaction(STORE_DICTADOS, 'readonly');
+        const store = tx.objectStore(STORE_DICTADOS);
+        const req = store.getAll();
+        req.onsuccess = () => {
+          const lista = (req.result || []).sort((a, b) => (b.actualizadoEn || 0) - (a.actualizadoEn || 0));
+          resolve(lista);
+        };
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbObtenerPorId(id) {
+      return new Promise((resolve, reject) => {
+        if (!db || !id) return resolve(null);
+        const tx = db.transaction(STORE_DICTADOS, 'readonly');
+        const store = tx.objectStore(STORE_DICTADOS);
+        const req = store.get(id);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbGuardarRegistro(registro) {
+      return new Promise((resolve, reject) => {
+        if (!db) return resolve(registro);
+        const tx = db.transaction(STORE_DICTADOS, 'readwrite');
+        const store = tx.objectStore(STORE_DICTADOS);
+        const req = store.put(registro);
+        req.onsuccess = () => resolve(registro);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbBorrarPorId(id) {
+      return new Promise((resolve, reject) => {
+        if (!db) return resolve();
+        const tx = db.transaction(STORE_DICTADOS, 'readwrite');
+        const store = tx.objectStore(STORE_DICTADOS);
+        const req = store.delete(id);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function registrarEventoEnDocActivo(tipo, detalle) {
+      docActivoLog.unshift({
+        fecha: Date.now(),
+        tipo,
+        detalle
+      });
+      if (docActivoLog.length > 50) {
+        docActivoLog.length = 50;
+      }
+    }
+
+    async function refrescarCacheHistorial() {
+      try {
+        cacheDictados = await dbObtenerTodos();
+        badgeTotalHistorial.textContent = String(cacheDictados.length);
+        actualizarOpcionesFiltros();
+        if (vistaActual === 'historial') {
+          renderizarHistorial();
+        }
+      } catch (err) {
+        console.error('Error refrescando IndexedDB:', err);
+      }
+    }
+
+    function tieneContenidoElEditorActual() {
+      return Boolean(
+        resultado.value.trim() ||
+        inputTituloDoc.value.trim() ||
+        inputGrupoDoc.value.trim() ||
+        inputTagsDoc.value.trim()
+      );
+    }
+
+    async function guardarDocumentoActivoEnIDB(forzarSiVacio = false, eventoTipo = null, eventoDetalle = '') {
+      if (!db) return null;
+      const texto = resultado.value;
+      const tituloEscrito = inputTituloDoc.value.trim();
+      const grupoEscrito = inputGrupoDoc.value.trim() || 'General';
+      const etiquetas = parsearEtiquetas(inputTagsDoc.value);
+
+      if (!docActivoId && !forzarSiVacio && !tieneContenidoElEditorActual()) {
+        return null;
+      }
+
+      const ahora = Date.now();
+      if (!docActivoId) {
+        docActivoId = generarId();
+        docActivoCreadoEn = ahora;
+        if (!docActivoLog.length) {
+          registrarEventoEnDocActivo('Creación', 'Documento creado en el editor');
+        }
+      }
+
+      if (eventoTipo) {
+        registrarEventoEnDocActivo(eventoTipo, eventoDetalle);
+      }
+
+      const stats = calcularStatsTexto(texto);
+      const registro = {
+        id: docActivoId,
+        titulo: tituloEscrito || sugerirTitulo(texto),
+        tituloPersonalizado: Boolean(tituloEscrito),
+        texto,
+        grupo: grupoEscrito,
+        etiquetas,
+        idioma: selIdioma.value,
+        palabras: stats.palabras,
+        caracteres: stats.caracteres,
+        creadoEn: docActivoCreadoEn,
+        actualizadoEn: ahora,
+        eventosLog: docActivoLog
+      };
+
+      try {
+        await dbGuardarRegistro(registro);
+        guardarPreferencias();
+        const hora = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        estadoGuardado.textContent = `Guardado en IndexedDB (${hora})`;
+        infoDocActivo.textContent = `ID activo: ${registro.titulo}`;
+        await refrescarCacheHistorial();
+        return registro;
+      } catch (err) {
+        estadoGuardado.textContent = 'Error al guardar en IndexedDB';
+        return null;
+      }
+    }
+
+    function programarGuardadoIDB() {
+      if (timerGuardadoIDB) clearTimeout(timerGuardadoIDB);
+      timerGuardadoIDB = setTimeout(() => {
+        guardarDocumentoActivoEnIDB(Boolean(docActivoId));
+      }, 450);
+    }
+
+    function detenerDictadoSiActivo(motivo) {
+      if (escuchando || pausado) {
+        detenidoManualmente = true;
+        cancelarReinicioPendiente();
+        cancelarTemporizadorSilencio();
+        cancelarAutoapagado();
+        if (recognition) {
+          try { recognition.stop(); } catch (e) {}
+        }
+        restablecerControles(motivo || 'Dictado detenido.');
+      }
+    }
+
+    async function cargarDocumentoEnEditor(doc, cambiarAVistaEditor = true) {
+      detenerDictadoSiActivo('Dictado detenido al cambiar de documento.');
+
+      if (docActivoId && docActivoId !== doc.id) {
+        await guardarDocumentoActivoEnIDB(true);
+      } else if (!docActivoId && tieneContenidoElEditorActual()) {
+        await guardarDocumentoActivoEnIDB(true, 'Guardado automático', 'Respaldado antes de cambiar de dictado');
+      }
+
+      docActivoId = doc.id;
+      docActivoCreadoEn = doc.creadoEn || Date.now();
+      docActivoLog = Array.isArray(doc.eventosLog) ? [...doc.eventosLog] : [];
+      registrarEventoEnDocActivo('Reapertura', 'Dictado retomado en el editor');
+
+      resultado.value = doc.texto || '';
+      inputTituloDoc.value = doc.tituloPersonalizado ? (doc.titulo || '') : '';
+      inputGrupoDoc.value = doc.grupo && doc.grupo !== 'General' ? doc.grupo : '';
+      inputTagsDoc.value = Array.isArray(doc.etiquetas) ? doc.etiquetas.join(', ') : '';
+
+      if (doc.idioma && Array.from(selIdioma.options).some(o => o.value === doc.idioma)) {
+        selIdioma.value = doc.idioma;
+        if (recognition) recognition.lang = doc.idioma;
+      }
+
+      historialVoz.length = 0;
+      btnDeshacer.disabled = true;
+      largoProvisionalAnterior = 0;
+      yaGuardoEnProvisional = false;
+      habiaSeleccionEnBloque = false;
+      inicioInsercion = resultado.value.length;
+      finSeleccion = inicioInsercion;
+
+      actualizarEstadisticasYAutoguardado(false);
+      await guardarDocumentoActivoEnIDB(true);
+
+      if (cambiarAVistaEditor) {
+        cambiarPestana('editor');
+      }
+      estado.textContent = `Retomando dictado: "${doc.titulo || 'Sin título'}". Cursor al final listo para dictar o escribir.`;
+      enfocarEditor(false);
+    }
+
+    async function crearNuevoDictado(cambiarAVistaEditor = true) {
+      detenerDictadoSiActivo('Dictado detenido al crear uno nuevo.');
+      if (tieneContenidoElEditorActual() || docActivoId) {
+        await guardarDocumentoActivoEnIDB(Boolean(docActivoId), 'Cierre', 'Guardado antes de iniciar nuevo dictado');
+      }
+
+      docActivoId = null;
+      docActivoCreadoEn = Date.now();
+      docActivoLog = [];
+      resultado.value = '';
+      inputTituloDoc.value = '';
+      inputGrupoDoc.value = '';
+      inputTagsDoc.value = '';
+      enviado.style.display = 'none';
+
+      historialVoz.length = 0;
+      btnDeshacer.disabled = true;
+      largoProvisionalAnterior = 0;
+      yaGuardoEnProvisional = false;
+      habiaSeleccionEnBloque = false;
+      inicioInsercion = 0;
+      finSeleccion = 0;
+
+      try {
+        localStorage.setItem(STORAGE_TEXTO, '');
+      } catch (e) {}
+
+      guardarPreferencias();
+      actualizarEstadisticasYAutoguardado(false);
+      infoDocActivo.textContent = 'Documento nuevo (sin guardar aún)';
+      estadoGuardado.textContent = 'Listo para nuevo dictado';
+
+      if (cambiarAVistaEditor) {
+        cambiarPestana('editor');
+      }
+      estado.textContent = 'Nuevo dictado listo. Escribe o presiona Hablar.';
+      enfocarEditor(false);
+    }
+
+    // ==================== PESTAÑAS ====================
+    function cambiarPestana(nombre) {
+      vistaActual = nombre === 'historial' ? 'historial' : 'editor';
+      const esEditor = vistaActual === 'editor';
+
+      tabEditor.classList.toggle('activa', esEditor);
+      tabHistorial.classList.toggle('activa', !esEditor);
+      vistaEditor.classList.toggle('activa', esEditor);
+      vistaHistorial.classList.toggle('activa', !esEditor);
+
+      if (!esEditor) {
+        if (tieneContenidoElEditorActual() || docActivoId) {
+          guardarDocumentoActivoEnIDB(Boolean(docActivoId)).then(() => renderizarHistorial());
+        } else {
+          renderizarHistorial();
+        }
+      } else {
+        enfocarEditor(true);
+      }
+    }
+
+    tabEditor.addEventListener('click', () => cambiarPestana('editor'));
+    tabHistorial.addEventListener('click', () => cambiarPestana('historial'));
+
+    // ==================== RENDERIZADO DE HISTORIAL ====================
+    function actualizarOpcionesFiltros() {
+      const grupos = new Set(['General']);
+      const tags = new Set();
+
+      for (const d of cacheDictados) {
+        if (d.grupo && d.grupo.trim()) grupos.add(d.grupo.trim());
+        if (Array.isArray(d.etiquetas)) {
+          d.etiquetas.forEach(t => { if (t) tags.add(t); });
+        }
+      }
+
+      const grupoPrev = filtroGrupo.value;
+      const tagPrev = filtroEtiqueta.value;
+
+      filtroGrupo.innerHTML = '<option value="">Todos los grupos</option>';
+      listaGruposDatalist.innerHTML = '';
+
+      Array.from(grupos).sort((a, b) => a.localeCompare(b)).forEach(g => {
+        const opt = document.createElement('option');
+        opt.value = g;
+        opt.textContent = g;
+        filtroGrupo.appendChild(opt);
+
+        const dlOpt = document.createElement('option');
+        dlOpt.value = g;
+        listaGruposDatalist.appendChild(dlOpt);
+      });
+      if (Array.from(grupos).includes(grupoPrev)) filtroGrupo.value = grupoPrev;
+
+      filtroEtiqueta.innerHTML = '<option value="">Todas las etiquetas</option>';
+      Array.from(tags).sort((a, b) => a.localeCompare(b)).forEach(t => {
+        const opt = document.createElement('option');
+        opt.value = t;
+        opt.textContent = '#' + t;
+        filtroEtiqueta.appendChild(opt);
+      });
+      if (Array.from(tags).includes(tagPrev)) filtroEtiqueta.value = tagPrev;
+    }
+
+    function obtenerDictadosFiltrados() {
+      const q = filtroBusqueda.value.trim().toLowerCase();
+      const g = filtroGrupo.value;
+      const tag = filtroEtiqueta.value.toLowerCase();
+
+      return cacheDictados.filter(d => {
+        if (g && (d.grupo || 'General') !== g) return false;
+        if (tag && !(d.etiquetas || []).some(t => t.toLowerCase() === tag)) return false;
+        if (q) {
+          const enTitulo = (d.titulo || '').toLowerCase().includes(q);
+          const enTexto = (d.texto || '').toLowerCase().includes(q);
+          const enGrupo = (d.grupo || '').toLowerCase().includes(q);
+          const enTags = (d.etiquetas || []).some(t => t.toLowerCase().includes(q));
+          if (!enTitulo && !enTexto && !enGrupo && !enTags) return false;
+        }
+        return true;
+      });
+    }
+
+    function actualizarBarraLote(visibles) {
+      const totalSel = idsSeleccionados.size;
+      contadorSeleccionados.textContent = `${totalSel} ${totalSel === 1 ? 'seleccionado' : 'seleccionados'}`;
+      btnAplicarGrupoLote.disabled = totalSel === 0;
+      btnAplicarTagLote.disabled = totalSel === 0;
+      btnBorrarLote.disabled = totalSel === 0;
+
+      if (visibles.length === 0) {
+        chkSeleccionarTodos.checked = false;
+        chkSeleccionarTodos.indeterminate = false;
+      } else {
+        const marcadosVisibles = visibles.filter(d => idsSeleccionados.has(d.id)).length;
+        chkSeleccionarTodos.checked = marcadosVisibles === visibles.length;
+        chkSeleccionarTodos.indeterminate = marcadosVisibles > 0 && marcadosVisibles < visibles.length;
+      }
+    }
+
+    function crearTablaParaLista(listaDocs) {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'tabla-contenedor';
+
+      const tabla = document.createElement('table');
+      tabla.className = 'tabla-historial';
+
+      const thead = document.createElement('thead');
+      const trHead = document.createElement('tr');
+      ['Sel.', 'Dictado / Extracto', 'Grupo y Etiquetas', 'Métricas / Idioma', 'Actualizado', 'Acciones'].forEach(col => {
+        const th = document.createElement('th');
+        th.textContent = col;
+        trHead.appendChild(th);
+      });
+      thead.appendChild(trHead);
+      tabla.appendChild(thead);
+
+      const tbody = document.createElement('tbody');
+
+      for (const doc of listaDocs) {
+        const tr = document.createElement('tr');
+        if (doc.id === docActivoId) tr.classList.add('fila-activa');
+        tr.title = 'Clic para retomar este dictado en el editor';
+        tr.addEventListener('click', (e) => {
+          if (e.target.closest('button, input, a, .chip-tag')) return;
+          const sel = window.getSelection();
+          if (sel && sel.toString().length > 0 && tr.contains(sel.anchorNode)) return;
+          cargarDocumentoEnEditor(doc, true);
+        });
+
+        // 1. Checkbox
+        const tdChk = document.createElement('td');
+        const chk = document.createElement('input');
+        chk.type = 'checkbox';
+        chk.checked = idsSeleccionados.has(doc.id);
+        chk.addEventListener('click', (e) => e.stopPropagation());
+        chk.addEventListener('change', () => {
+          if (chk.checked) idsSeleccionados.add(doc.id);
+          else idsSeleccionados.delete(doc.id);
+          actualizarBarraLote(obtenerDictadosFiltrados());
+        });
+        tdChk.appendChild(chk);
+        tr.appendChild(tdChk);
+
+        // 2. Título + extracto
+        const tdInfo = document.createElement('td');
+        const divTitulo = document.createElement('div');
+        divTitulo.className = 'celda-titulo';
+        const spanTitulo = document.createElement('span');
+        spanTitulo.textContent = doc.titulo || sugerirTitulo(doc.texto);
+        divTitulo.appendChild(spanTitulo);
+
+        if (doc.id === docActivoId) {
+          const badgeActivo = document.createElement('span');
+          badgeActivo.className = 'chip chip-activo';
+          badgeActivo.textContent = 'Activo en editor';
+          divTitulo.appendChild(badgeActivo);
+        }
+
+        const divExtracto = document.createElement('div');
+        divExtracto.className = 'extracto-texto';
+        divExtracto.textContent = doc.texto ? doc.texto.trim() : '(Sin contenido)';
+
+        tdInfo.appendChild(divTitulo);
+        tdInfo.appendChild(divExtracto);
+        tr.appendChild(tdInfo);
+
+        // 3. Grupo + etiquetas
+        const tdMeta = document.createElement('td');
+        const chipGrupo = document.createElement('span');
+        chipGrupo.className = 'chip chip-grupo';
+        chipGrupo.textContent = '📁 ' + (doc.grupo || 'General');
+        tdMeta.appendChild(chipGrupo);
+
+        if (Array.isArray(doc.etiquetas) && doc.etiquetas.length > 0) {
+          doc.etiquetas.forEach(tag => {
+            const chipTag = document.createElement('span');
+            chipTag.className = 'chip chip-tag';
+            chipTag.textContent = '#' + tag;
+            chipTag.title = 'Filtrar por #' + tag;
+            chipTag.addEventListener('click', (e) => {
+              e.stopPropagation();
+              filtroEtiqueta.value = tag;
+              renderizarHistorial();
+            });
+            tdMeta.appendChild(chipTag);
+          });
+        }
+        tr.appendChild(tdMeta);
+
+        // 4. Métricas
+        const tdMetricas = document.createElement('td');
+        const stats = calcularStatsTexto(doc.texto);
+        const divPal = document.createElement('div');
+        divPal.textContent = `${stats.palabras} pal. · ${stats.caracteres} car.`;
+        const divIdioma = document.createElement('div');
+        divIdioma.style.fontSize = '14px';
+        divIdioma.style.color = 'var(--muted)';
+        const cantEventos = Array.isArray(doc.eventosLog) ? doc.eventosLog.length : 0;
+        divIdioma.textContent = `${doc.idioma || 'es-CL'} · ${cantEventos} ev. log`;
+        tdMetricas.appendChild(divPal);
+        tdMetricas.appendChild(divIdioma);
+        tr.appendChild(tdMetricas);
+
+        // 5. Fecha
+        const tdFecha = document.createElement('td');
+        const divAct = document.createElement('div');
+        divAct.textContent = formatearFechaHora(doc.actualizadoEn || doc.creadoEn);
+        const divCre = document.createElement('div');
+        divCre.style.fontSize = '14px';
+        divCre.style.color = 'var(--muted)';
+        divCre.textContent = 'Creado: ' + formatearFechaHora(doc.creadoEn || doc.actualizadoEn);
+        tdFecha.appendChild(divAct);
+        tdFecha.appendChild(divCre);
+        tr.appendChild(tdFecha);
+
+        // 6. Acciones
+        const tdAcc = document.createElement('td');
+        const divAcc = document.createElement('div');
+        divAcc.className = 'acciones-fila';
+
+        const btnRetomar = document.createElement('button');
+        btnRetomar.type = 'button';
+        btnRetomar.className = 'btn-mini btn-retomar';
+        btnRetomar.textContent = doc.id === docActivoId ? '📝 Ir al editor' : '▶️ Retomar';
+        btnRetomar.addEventListener('click', (e) => {
+          e.stopPropagation();
+          cargarDocumentoEnEditor(doc, true);
+        });
+
+        const btnEditar = document.createElement('button');
+        btnEditar.type = 'button';
+        btnEditar.className = 'btn-mini';
+        btnEditar.textContent = '✏️ Editar / Log';
+        btnEditar.addEventListener('click', (e) => {
+          e.stopPropagation();
+          abrirModalEditar(doc.id);
+        });
+
+        const btnCopiarItem = document.createElement('button');
+        btnCopiarItem.type = 'button';
+        btnCopiarItem.className = 'btn-mini';
+        btnCopiarItem.textContent = '📋';
+        btnCopiarItem.title = 'Copiar texto';
+        btnCopiarItem.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          try {
+            await navigator.clipboard.writeText(doc.texto || '');
+            btnCopiarItem.textContent = '✅';
+            setTimeout(() => { btnCopiarItem.textContent = '📋'; }, 1000);
+          } catch (err) {}
+        });
+
+        const btnBorrar = document.createElement('button');
+        btnBorrar.type = 'button';
+        btnBorrar.className = 'btn-mini btn-peligro';
+        btnBorrar.textContent = '🗑️';
+        btnBorrar.title = 'Borrar dictado';
+        btnBorrar.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          if (!confirm(`¿Eliminar el dictado "${doc.titulo || 'Sin título'}"?`)) return;
+          await eliminarDictadoPorId(doc.id);
+        });
+
+        divAcc.appendChild(btnRetomar);
+        divAcc.appendChild(btnEditar);
+        divAcc.appendChild(btnCopiarItem);
+        divAcc.appendChild(btnBorrar);
+        tdAcc.appendChild(divAcc);
+        tr.appendChild(tdAcc);
+
+        tbody.appendChild(tr);
+      }
+
+      tabla.appendChild(tbody);
+      wrapper.appendChild(tabla);
+      return wrapper;
+    }
+
+    function renderizarHistorial() {
+      const filtrados = obtenerDictadosFiltrados();
+      contenedorHistorial.innerHTML = '';
+
+      const idsExistentes = new Set(cacheDictados.map(d => d.id));
+      for (const id of Array.from(idsSeleccionados)) {
+        if (!idsExistentes.has(id)) idsSeleccionados.delete(id);
+      }
+
+      actualizarBarraLote(filtrados);
+
+      if (filtrados.length === 0) {
+        const vacio = document.createElement('div');
+        vacio.className = 'estado-vacio';
+        vacio.textContent = cacheDictados.length === 0
+          ? 'Aún no hay dictados guardados en IndexedDB. Empieza a dictar o escribir en el Editor para crear tu historial.'
+          : 'No se encontraron dictados con los filtros actuales.';
+        contenedorHistorial.appendChild(vacio);
+        return;
+      }
+
+      const modoAgrupacion = selAgruparPor.value;
+
+      if (modoAgrupacion === 'ninguno') {
+        const seccion = document.createElement('div');
+        seccion.className = 'grupo-seccion';
+        seccion.appendChild(crearTablaParaLista(filtrados));
+        contenedorHistorial.appendChild(seccion);
+        return;
+      }
+
+      const mapaGrupos = new Map();
+
+      for (const doc of filtrados) {
+        if (modoAgrupacion === 'grupo') {
+          const clave = '📁 ' + (doc.grupo || 'General');
+          if (!mapaGrupos.has(clave)) mapaGrupos.set(clave, []);
+          mapaGrupos.get(clave).push(doc);
+        } else if (modoAgrupacion === 'fecha') {
+          const clave = '📅 ' + formatearSoloFecha(doc.actualizadoEn || doc.creadoEn);
+          if (!mapaGrupos.has(clave)) mapaGrupos.set(clave, []);
+          mapaGrupos.get(clave).push(doc);
+        } else if (modoAgrupacion === 'etiqueta') {
+          const tags = Array.isArray(doc.etiquetas) && doc.etiquetas.length > 0 ? doc.etiquetas : ['Sin etiqueta'];
+          for (const t of tags) {
+            const clave = t === 'Sin etiqueta' ? '🏷️ Sin etiqueta' : '🏷️ #' + t;
+            if (!mapaGrupos.has(clave)) mapaGrupos.set(clave, []);
+            mapaGrupos.get(clave).push(doc);
+          }
+        }
+      }
+
+      for (const [nombreGrupo, docsGrupo] of mapaGrupos.entries()) {
+        const seccion = document.createElement('div');
+        seccion.className = 'grupo-seccion';
+
+        const header = document.createElement('div');
+        header.className = 'grupo-encabezado';
+        const tituloG = document.createElement('span');
+        tituloG.textContent = nombreGrupo;
+        const countG = document.createElement('span');
+        countG.className = 'badge-contador';
+        countG.textContent = `${docsGrupo.length} ${docsGrupo.length === 1 ? 'dictado' : 'dictados'}`;
+
+        header.appendChild(tituloG);
+        header.appendChild(countG);
+        seccion.appendChild(header);
+        seccion.appendChild(crearTablaParaLista(docsGrupo));
+        contenedorHistorial.appendChild(seccion);
+      }
+    }
+
+    async function eliminarDictadoPorId(id) {
+      await dbBorrarPorId(id);
+      idsSeleccionados.delete(id);
+
+      if (docActivoId === id) {
+        docActivoId = null;
+        docActivoCreadoEn = Date.now();
+        docActivoLog = [];
+        resultado.value = '';
+        inputTituloDoc.value = '';
+        inputGrupoDoc.value = '';
+        inputTagsDoc.value = '';
+        try { localStorage.setItem(STORAGE_TEXTO, ''); } catch (e) {}
+        actualizarEstadisticasYAutoguardado(false);
+        infoDocActivo.textContent = 'Documento eliminado (editor vacío)';
+        guardarPreferencias();
+      }
+
+      await refrescarCacheHistorial();
+    }
+
+    // ==================== MODAL EDITAR / LOG ====================
+    async function abrirModalEditar(id) {
+      const doc = await dbObtenerPorId(id);
+      if (!doc) return;
+
+      modalDocIdActual = doc.id;
+      modalInputTitulo.value = doc.titulo || '';
+      modalInputGrupo.value = doc.grupo || 'General';
+      modalInputTags.value = Array.isArray(doc.etiquetas) ? doc.etiquetas.join(', ') : '';
+      modalTextareaTexto.value = doc.texto || '';
+
+      const todasTags = new Set();
+      cacheDictados.forEach(d => (d.etiquetas || []).forEach(t => todasTags.add(t)));
+      modalSugerenciasTags.innerHTML = '';
+      if (todasTags.size > 0) {
+        const lbl = document.createElement('span');
+        lbl.style.color = 'var(--muted)';
+        lbl.textContent = 'Etiquetas existentes (clic para añadir): ';
+        modalSugerenciasTags.appendChild(lbl);
+
+        Array.from(todasTags).sort().forEach(tag => {
+          const btnTag = document.createElement('button');
+          btnTag.type = 'button';
+          btnTag.className = 'chip chip-tag';
+          btnTag.textContent = '+ #' + tag;
+          btnTag.addEventListener('click', () => {
+            const actuales = parsearEtiquetas(modalInputTags.value);
+            if (!actuales.some(t => t.toLowerCase() === tag.toLowerCase())) {
+              actuales.push(tag);
+              modalInputTags.value = actuales.join(', ');
+            }
+          });
+          modalSugerenciasTags.appendChild(btnTag);
+        });
+      }
+
+      modalListaLog.innerHTML = '';
+      const log = Array.isArray(doc.eventosLog) ? doc.eventosLog : [];
+      if (log.length === 0) {
+        const vacio = document.createElement('div');
+        vacio.style.color = 'var(--muted)';
+        vacio.textContent = 'Sin eventos registrados todavía.';
+        modalListaLog.appendChild(vacio);
+      } else {
+        log.forEach(ev => {
+          const item = document.createElement('div');
+          item.className = 'item-log-evento';
+          const izq = document.createElement('span');
+          const b = document.createElement('strong');
+          b.textContent = `[${ev.tipo || 'Evento'}] `;
+          const txt = document.createElement('span');
+          txt.textContent = ev.detalle || '';
+          izq.appendChild(b);
+          izq.appendChild(txt);
+
+          const der = document.createElement('span');
+          der.style.color = 'var(--muted)';
+          der.textContent = formatearFechaHora(ev.fecha);
+
+          item.appendChild(izq);
+          item.appendChild(der);
+          modalListaLog.appendChild(item);
+        });
+      }
+
+      modalEditarDoc.classList.add('abierto');
+      modalInputTitulo.focus();
+    }
+
+    function cerrarModalEditar() {
+      modalEditarDoc.classList.remove('abierto');
+      modalDocIdActual = null;
+    }
+
+    async function guardarCambiosModal(retomarEnEditor = false) {
+      if (!modalDocIdActual) return;
+      const doc = await dbObtenerPorId(modalDocIdActual);
+      if (!doc) return;
+
+      const nuevoTexto = modalTextareaTexto.value;
+      const nuevoTitulo = modalInputTitulo.value.trim();
+      const nuevoGrupo = modalInputGrupo.value.trim() || 'General';
+      const nuevasTags = parsearEtiquetas(modalInputTags.value);
+      const stats = calcularStatsTexto(nuevoTexto);
+
+      const eventos = Array.isArray(doc.eventosLog) ? [...doc.eventosLog] : [];
+      eventos.unshift({
+        fecha: Date.now(),
+        tipo: 'Edición historial',
+        detalle: 'Metadatos o contenido editados desde el historial'
+      });
+
+      const actualizado = {
+        ...doc,
+        titulo: nuevoTitulo || sugerirTitulo(nuevoTexto),
+        tituloPersonalizado: Boolean(nuevoTitulo),
+        texto: nuevoTexto,
+        grupo: nuevoGrupo,
+        etiquetas: nuevasTags,
+        palabras: stats.palabras,
+        caracteres: stats.caracteres,
+        actualizadoEn: Date.now(),
+        eventosLog: eventos.slice(0, 50)
+      };
+
+      await dbGuardarRegistro(actualizado);
+
+      if (actualizado.id === docActivoId && !retomarEnEditor) {
+        resultado.value = actualizado.texto;
+        inputTituloDoc.value = actualizado.tituloPersonalizado ? actualizado.titulo : '';
+        inputGrupoDoc.value = actualizado.grupo !== 'General' ? actualizado.grupo : '';
+        inputTagsDoc.value = actualizado.etiquetas.join(', ');
+        docActivoLog = actualizado.eventosLog;
+        actualizarEstadisticasYAutoguardado(false);
+      }
+
+      await refrescarCacheHistorial();
+      const docParaRetomar = actualizado;
+      cerrarModalEditar();
+
+      if (retomarEnEditor) {
+        await cargarDocumentoEnEditor(docParaRetomar, true);
+      }
+    }
+
+    btnCerrarModal.addEventListener('click', cerrarModalEditar);
+    modalEditarDoc.addEventListener('click', (e) => {
+      if (e.target === modalEditarDoc) cerrarModalEditar();
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (modalComandoVoz.classList.contains('abierto')) {
+          cerrarModalComando();
+        } else if (modalEditarDoc.classList.contains('abierto')) {
+          cerrarModalEditar();
+        }
+      }
+    });
+
+    modalBtnGuardar.addEventListener('click', () => guardarCambiosModal(false));
+    modalBtnGuardarYRetomar.addEventListener('click', () => guardarCambiosModal(true));
+    modalBtnBorrar.addEventListener('click', async () => {
+      if (!modalDocIdActual) return;
+      if (!confirm('¿Eliminar permanentemente este dictado?')) return;
+      const idEliminar = modalDocIdActual;
+      cerrarModalEditar();
+      await eliminarDictadoPorId(idEliminar);
+    });
+
+    // ==================== EVENTOS HISTORIAL Y LOTE ====================
+    filtroBusqueda.addEventListener('input', renderizarHistorial);
+    filtroGrupo.addEventListener('change', renderizarHistorial);
+    filtroEtiqueta.addEventListener('change', renderizarHistorial);
+    selAgruparPor.addEventListener('change', () => {
+      guardarPreferencias();
+      renderizarHistorial();
+    });
+
+    btnNuevoDesdeHistorial.addEventListener('click', () => crearNuevoDictado(true));
+
+    chkSeleccionarTodos.addEventListener('change', () => {
+      const visibles = obtenerDictadosFiltrados();
+      if (chkSeleccionarTodos.checked) {
+        visibles.forEach(d => idsSeleccionados.add(d.id));
+      } else {
+        visibles.forEach(d => idsSeleccionados.delete(d.id));
+      }
+      renderizarHistorial();
+    });
+
+    btnAplicarGrupoLote.addEventListener('click', async () => {
+      const grupoDestino = inputGrupoLote.value.trim() || 'General';
+      if (idsSeleccionados.size === 0) return;
+
+      for (const id of idsSeleccionados) {
+        const doc = await dbObtenerPorId(id);
+        if (!doc) continue;
+        doc.grupo = grupoDestino;
+        doc.actualizadoEn = Date.now();
+        doc.eventosLog = [{ fecha: Date.now(), tipo: 'Agrupación', detalle: `Movido al grupo "${grupoDestino}"` }, ...(doc.eventosLog || [])].slice(0, 50);
+        await dbGuardarRegistro(doc);
+        if (id === docActivoId) {
+          inputGrupoDoc.value = grupoDestino !== 'General' ? grupoDestino : '';
+        }
+      }
+      inputGrupoLote.value = '';
+      await refrescarCacheHistorial();
+    });
+
+    btnAplicarTagLote.addEventListener('click', async () => {
+      const nuevas = parsearEtiquetas(inputTagLote.value);
+      if (nuevas.length === 0 || idsSeleccionados.size === 0) return;
+
+      for (const id of idsSeleccionados) {
+        const doc = await dbObtenerPorId(id);
+        if (!doc) continue;
+        const combinadas = parsearEtiquetas([...(doc.etiquetas || []), ...nuevas].join(', '));
+        doc.etiquetas = combinadas;
+        doc.actualizadoEn = Date.now();
+        doc.eventosLog = [{ fecha: Date.now(), tipo: 'Etiqueta', detalle: `Etiquetado con: ${nuevas.join(', ')}` }, ...(doc.eventosLog || [])].slice(0, 50);
+        await dbGuardarRegistro(doc);
+        if (id === docActivoId) {
+          inputTagsDoc.value = combinadas.join(', ');
+        }
+      }
+      inputTagLote.value = '';
+      await refrescarCacheHistorial();
+    });
+
+    btnBorrarLote.addEventListener('click', async () => {
+      const cantidad = idsSeleccionados.size;
+      if (cantidad === 0) return;
+      if (!confirm(`¿Eliminar los ${cantidad} dictados seleccionados?`)) return;
+      for (const id of Array.from(idsSeleccionados)) {
+        await eliminarDictadoPorId(id);
+      }
+      await refrescarCacheHistorial();
+    });
+
+    btnExportarJson.addEventListener('click', async () => {
+      const todos = await dbObtenerTodos();
+      const blob = new Blob([JSON.stringify({ version: 1, exportadoEn: new Date().toISOString(), dictados: todos }, null, 2)], {
+        type: 'application/json;charset=utf-8'
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const fecha = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+      a.href = url;
+      a.download = `historial-dictados-${fecha}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    btnImportarJson.addEventListener('click', () => inputArchivoJson.click());
+    inputArchivoJson.addEventListener('change', async (e) => {
+      const archivo = e.target.files?.[0];
+      if (!archivo) return;
+      try {
+        const contenido = await archivo.text();
+        const parsed = JSON.parse(contenido);
+        const lista = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.dictados) ? parsed.dictados : []);
+        let importados = 0;
+        for (const item of lista) {
+          if (!item || typeof item.texto !== 'string') continue;
+          const reg = {
+            id: item.id || generarId(),
+            titulo: item.titulo || sugerirTitulo(item.texto),
+            tituloPersonalizado: Boolean(item.tituloPersonalizado),
+            texto: item.texto,
+            grupo: item.grupo || 'General',
+            etiquetas: Array.isArray(item.etiquetas) ? item.etiquetas : [],
+            idioma: item.idioma || 'es-CL',
+            palabras: calcularStatsTexto(item.texto).palabras,
+            caracteres: item.texto.length,
+            creadoEn: item.creadoEn || Date.now(),
+            actualizadoEn: item.actualizadoEn || Date.now(),
+            eventosLog: Array.isArray(item.eventosLog) ? item.eventosLog : []
+          };
+          await dbGuardarRegistro(reg);
+          importados += 1;
+        }
+        await refrescarCacheHistorial();
+        alert(`Se importaron ${importados} dictados al historial.`);
+      } catch (err) {
+        alert('Archivo JSON inválido: ' + err.message);
+      } finally {
+        inputArchivoJson.value = '';
+      }
+    });
+
+    // ==================== PRUEBA DE MICRÓFONO ====================
+    function detenerPruebaMic() {
+      if (animFramePrueba) {
+        cancelAnimationFrame(animFramePrueba);
+        animFramePrueba = null;
+      }
+      if (streamPruebaMic) {
+        streamPruebaMic.getTracks().forEach(t => t.stop());
+        streamPruebaMic = null;
+      }
+      if (audioCtxPrueba) {
+        audioCtxPrueba.close().catch(() => {});
+        audioCtxPrueba = null;
+      }
+      probandoMic = false;
+      btnProbarMic.classList.remove('activo');
+      btnProbarMic.textContent = '🎧 Probar mic';
+      contenedorBarraMic.style.display = 'none';
+      barraNivelMic.style.width = '0%';
+      if (!escuchando) {
+        estadoAudio.textContent = '🎙️ Micrófono en reposo';
+      }
+    }
+
+    btnProbarMic.addEventListener('click', async () => {
+      if (probandoMic) {
+        detenerPruebaMic();
+        enfocarEditor(true);
+        return;
+      }
+      if (!navigator.mediaDevices?.getUserMedia) {
+        estado.textContent = 'Tu navegador no permite probar el micrófono con getUserMedia.';
+        enfocarEditor(true);
+        return;
+      }
+      try {
+        streamPruebaMic = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        });
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        audioCtxPrueba = new AudioCtx();
+        const fuente = audioCtxPrueba.createMediaStreamSource(streamPruebaMic);
+        const analizador = audioCtxPrueba.createAnalyser();
+        analizador.fftSize = 256;
+        fuente.connect(analizador);
+
+        const datos = new Uint8Array(analizador.frequencyBinCount);
+        probandoMic = true;
+        btnProbarMic.classList.add('activo');
+        btnProbarMic.textContent = '⏹️ Cerrar prueba mic';
+        contenedorBarraMic.style.display = 'block';
+        estadoAudio.textContent = '🎧 Probando nivel de entrada del micrófono...';
+        enfocarEditor(true);
+
+        const medirNivel = () => {
+          if (!probandoMic) return;
+          analizador.getByteTimeDomainData(datos);
+          let maxDesviacion = 0;
+          for (let i = 0; i < datos.length; i++) {
+            const dev = Math.abs(datos[i] - 128);
+            if (dev > maxDesviacion) maxDesviacion = dev;
+          }
+          const porcentaje = Math.min(100, Math.round((maxDesviacion / 64) * 100));
+          barraNivelMic.style.width = porcentaje + '%';
+          animFramePrueba = requestAnimationFrame(medirNivel);
+        };
+        medirNivel();
+      } catch (err) {
+        detenerPruebaMic();
+        estado.textContent = 'No se pudo acceder al micrófono para probarlo: ' + (err.message || err.name);
+        enfocarEditor(true);
+      }
+    });
+
+    // ==================== HISTORIAL DESHACER Y GUARDADO ====================
+    function guardarHistorialVoz(textoAntes, inicioAntes, finAntes = inicioAntes) {
+      if (
+        historialVoz.length > 0 &&
+        historialVoz[historialVoz.length - 1].texto === textoAntes &&
+        historialVoz[historialVoz.length - 1].inicio === inicioAntes &&
+        historialVoz[historialVoz.length - 1].fin === finAntes
+      ) {
+        return;
+      }
+      historialVoz.push({ texto: textoAntes, inicio: inicioAntes, fin: finAntes });
+      if (historialVoz.length > MAX_HISTORIAL) {
+        historialVoz.shift();
+      }
+      btnDeshacer.disabled = historialVoz.length === 0;
+    }
+
+    function actualizarEstadisticasYAutoguardado(dispararIDB = true) {
+      const texto = resultado.value;
+      const stats = calcularStatsTexto(texto);
+
+      contadorTexto.textContent =
+        `${stats.palabras} ${stats.palabras === 1 ? 'palabra' : 'palabras'} · ` +
+        `${stats.caracteres} ${stats.caracteres === 1 ? 'carácter' : 'caracteres'} · ` +
+        `${stats.lineas} ${stats.lineas === 1 ? 'línea' : 'líneas'}`;
+
+      try {
+        localStorage.setItem(STORAGE_TEXTO, texto);
+      } catch (e) {}
+
+      if (dispararIDB) {
+        estadoGuardado.textContent = 'Guardando cambios...';
+        programarGuardadoIDB();
+      }
+    }
+
+    function guardarPreferencias() {
+      try {
+        localStorage.setItem(STORAGE_CONFIG, JSON.stringify({
+          tema: selTema.value,
+          fuente: rangoFuente.value,
+          idioma: selIdioma.value,
+          endpoint: inputEndpoint.value,
+          continuo: modoContinuo,
+          docActivoId,
+          agruparPor: selAgruparPor.value
+        }));
+      } catch (e) {}
+    }
+
+    function aplicarTema(nombreTema) {
+      document.body.classList.remove('tema-oscuro', 'tema-contraste', 'tema-terminal');
+      if (nombreTema === 'oscuro') document.body.classList.add('tema-oscuro');
+      if (nombreTema === 'contraste') document.body.classList.add('tema-contraste');
+      if (nombreTema === 'terminal') document.body.classList.add('tema-terminal');
+    }
+
+    function aplicarModoContinuo(activo) {
+      modoContinuo = Boolean(activo);
+      if (recognition) {
+        recognition.continuous = modoContinuo;
+      }
+      if (modoContinuo) {
+        btnModo.textContent = "Continuo: true (Corte manual)";
+        btnModo.classList.add('activo');
+      } else {
+        btnModo.textContent = "Continuo: false (Corte auto)";
+        btnModo.classList.remove('activo');
+      }
+    }
+
+    async function cargarEstadoInicial() {
+      cargarComandosVoz();
+
+      let idGuardado = null;
+      let borradorLocal = null;
+
+      try {
+        borradorLocal = localStorage.getItem(STORAGE_TEXTO);
+        const cfgRaw = localStorage.getItem(STORAGE_CONFIG);
+        if (cfgRaw) {
+          const cfg = JSON.parse(cfgRaw);
+          if (cfg.tema) {
+            selTema.value = cfg.tema;
+            aplicarTema(cfg.tema);
+          } else {
+            selTema.value = 'contraste';
+            aplicarTema('contraste');
+          }
+          if (cfg.fuente) {
+            rangoFuente.value = cfg.fuente;
+            resultado.style.fontSize = cfg.fuente + 'px';
+            valorFuente.textContent = cfg.fuente + 'px';
+          }
+          if (cfg.idioma) {
+            selIdioma.value = cfg.idioma;
+            if (recognition) recognition.lang = cfg.idioma;
+          }
+          if (cfg.endpoint) inputEndpoint.value = cfg.endpoint;
+          if (typeof cfg.continuo === 'boolean') aplicarModoContinuo(cfg.continuo);
+          else aplicarModoContinuo(true);
+
+          if (cfg.agruparPor) selAgruparPor.value = cfg.agruparPor;
+          if (cfg.docActivoId) idGuardado = cfg.docActivoId;
+        } else {
+          selTema.value = 'contraste';
+          aplicarTema('contraste');
+          aplicarModoContinuo(true);
+        }
+      } catch (e) {
+        selTema.value = 'contraste';
+        aplicarTema('contraste');
+        aplicarModoContinuo(true);
+      }
+
+      try {
+        await abrirDB();
+        await refrescarCacheHistorial();
+
+        let docInicial = idGuardado ? await dbObtenerPorId(idGuardado) : null;
+
+        if (!docInicial && borradorLocal && borradorLocal.trim()) {
+          const ahora = Date.now();
+          const stats = calcularStatsTexto(borradorLocal);
+          docInicial = {
+            id: generarId(),
+            titulo: sugerirTitulo(borradorLocal),
+            tituloPersonalizado: false,
+            texto: borradorLocal,
+            grupo: 'General',
+            etiquetas: ['migrado'],
+            idioma: selIdioma.value,
+            palabras: stats.palabras,
+            caracteres: stats.caracteres,
+            creadoEn: ahora,
+            actualizadoEn: ahora,
+            eventosLog: [{ fecha: ahora, tipo: 'Migración', detalle: 'Borrador previo recuperado de almacenamiento local' }]
+          };
+          await dbGuardarRegistro(docInicial);
+          await refrescarCacheHistorial();
+        }
+
+        if (docInicial) {
+          docActivoId = docInicial.id;
+          docActivoCreadoEn = docInicial.creadoEn || Date.now();
+          docActivoLog = Array.isArray(docInicial.eventosLog) ? [...docInicial.eventosLog] : [];
+          resultado.value = docInicial.texto || '';
+          inputTituloDoc.value = docInicial.tituloPersonalizado ? (docInicial.titulo || '') : '';
+          inputGrupoDoc.value = docInicial.grupo && docInicial.grupo !== 'General' ? docInicial.grupo : '';
+          inputTagsDoc.value = Array.isArray(docInicial.etiquetas) ? docInicial.etiquetas.join(', ') : '';
+          infoDocActivo.textContent = `ID activo: ${docInicial.titulo || 'Sin título'}`;
+          estadoGuardado.textContent = 'Cargado desde IndexedDB';
+        } else {
+          infoDocActivo.textContent = 'Documento nuevo (se guardará automáticamente)';
+        }
+      } catch (err) {
+        if (borradorLocal !== null) resultado.value = borradorLocal;
+        estadoGuardado.textContent = 'IndexedDB no disponible (usando respaldo local)';
+      }
+
+      inicioInsercion = resultado.value.length;
+      finSeleccion = inicioInsercion;
+      actualizarEstadisticasYAutoguardado(false);
+      actualizarAlturaCabecera();
+      enfocarEditor(false);
+    }
+
+    // ==================== EVENTOS METADATOS Y UTILIDADES ====================
+    inputTituloDoc.addEventListener('input', () => programarGuardadoIDB());
+    inputGrupoDoc.addEventListener('input', () => programarGuardadoIDB());
+    inputTagsDoc.addEventListener('input', () => programarGuardadoIDB());
+
+    btnGuardarAhora.addEventListener('click', async () => {
+      await guardarDocumentoActivoEnIDB(true, 'Guardado manual', 'Guardado explícitamente por el usuario');
+      estado.textContent = 'Dictado guardado en el historial (IndexedDB).';
+    });
+
+    btnNuevoDoc.addEventListener('click', () => crearNuevoDictado(true));
+
+    selTema.addEventListener('change', () => {
+      aplicarTema(selTema.value);
+      guardarPreferencias();
+      enfocarEditor(true);
+    });
+
+    rangoFuente.addEventListener('input', () => {
+      resultado.style.fontSize = rangoFuente.value + 'px';
+      valorFuente.textContent = rangoFuente.value + 'px';
+      guardarPreferencias();
+    });
+
+    rangoFuente.addEventListener('change', () => enfocarEditor(true));
+    inputEndpoint.addEventListener('change', guardarPreferencias);
+
+    btnDeshacer.addEventListener('click', () => {
+      if (historialVoz.length === 0) {
+        enfocarEditor(true);
+        return;
+      }
+      const ultimo = historialVoz.pop();
+      resultado.value = ultimo.texto;
+      inicioInsercion = ultimo.inicio;
+      finSeleccion = ultimo.fin ?? ultimo.inicio;
+      largoProvisionalAnterior = 0;
+      yaGuardoEnProvisional = false;
+      habiaSeleccionEnBloque = false;
+      enfocarEditor(false);
+      btnDeshacer.disabled = historialVoz.length === 0;
+      actualizarEstadisticasYAutoguardado();
+      estado.textContent = "Se deshizo el último bloque de voz.";
+    });
+
+    btnCopiar.addEventListener('click', async () => {
+      if (!resultado.value) {
+        enfocarEditor(true);
+        return;
+      }
+      const prevStart = resultado.selectionStart;
+      const prevEnd = resultado.selectionEnd;
+      try {
+        await navigator.clipboard.writeText(resultado.value);
+        estado.textContent = "Texto copiado al portapapeles.";
+      } catch (e) {
+        resultado.select();
+        document.execCommand('copy');
+        estado.textContent = "Texto copiado al portapapeles.";
+      }
+      inicioInsercion = prevStart;
+      finSeleccion = prevEnd;
+      enfocarEditor(false);
+    });
+
+    function descargarArchivo(extension, tipoMime) {
+      const contenido = resultado.value;
+      const blob = new Blob([contenido], { type: tipoMime });
+      const url = URL.createObjectURL(blob);
+      const enlace = document.createElement('a');
+      const fecha = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+      const slug = (inputTituloDoc.value.trim() || 'nota-dictado')
+        .toLowerCase()
+        .replace(/[^a-z0-9áéíóúñ]+/gi, '-')
+        .replace(/^-|-$/g, '');
+      enlace.href = url;
+      enlace.download = `${slug || 'nota-dictado'}-${fecha}.${extension}`;
+      enlace.click();
+      URL.revokeObjectURL(url);
+      estado.textContent = `Archivo .${extension.toUpperCase()} descargado.`;
+      enfocarEditor(true);
+    }
+
+    btnDescargarTxt.addEventListener('click', () => descargarArchivo('txt', 'text/plain;charset=utf-8'));
+    btnDescargarMd.addEventListener('click', () => descargarArchivo('md', 'text/markdown;charset=utf-8'));
+
+    btnLimpiar.addEventListener('click', () => {
+      if (!resultado.value) {
+        enfocarEditor(true);
+        return;
+      }
+      guardarHistorialVoz(resultado.value, resultado.selectionStart, resultado.selectionEnd);
+      resultado.value = '';
+      inicioInsercion = 0;
+      finSeleccion = 0;
+      largoProvisionalAnterior = 0;
+      yaGuardoEnProvisional = false;
+      habiaSeleccionEnBloque = false;
+      enviado.style.display = 'none';
+      actualizarEstadisticasYAutoguardado();
+      enfocarEditor(false);
+      estado.textContent = "Área de texto limpiada.";
+    });
+
+    // ==================== RECONOCIMIENTO DE VOZ ====================
+    function esModoCorteAutomatico() {
+      return !modoContinuo;
+    }
+
+    function cancelarReinicioPendiente() {
+      if (temporizadorReinicio) {
+        clearTimeout(temporizadorReinicio);
+        temporizadorReinicio = null;
+      }
+    }
+
+    function cancelarTemporizadorSilencio() {
+      if (temporizadorSilencio) {
+        clearTimeout(temporizadorSilencio);
+        temporizadorSilencio = null;
+      }
+      if (intervaloBarraSilencio) {
+        clearInterval(intervaloBarraSilencio);
+        intervaloBarraSilencio = null;
+      }
+      contenedorBarraSilencio.style.display = 'none';
+      barraSilencio.style.width = '0%';
+    }
+
+    function cancelarAutoapagado() {
+      if (intervaloAutoapagado) {
+        clearInterval(intervaloAutoapagado);
+        intervaloAutoapagado = null;
+      }
+      finAutoapagadoTimestamp = 0;
+      contadorAutoapagado.style.display = 'none';
+      contadorAutoapagado.classList.remove('alerta');
+    }
+
+    function actualizarVistaAutoapagado() {
+      if (!finAutoapagadoTimestamp) return;
+      const restanteMs = Math.max(0, finAutoapagadoTimestamp - Date.now());
+      const segundos = Math.ceil(restanteMs / 1000);
+      contadorAutoapagado.style.display = 'inline-block';
+      contadorAutoapagado.textContent = `⏱️ Autoapagado: ${segundos}s`;
+      contadorAutoapagado.classList.toggle('alerta', segundos <= 5);
+    }
+
+    function restablecerControles(mensajeEstado) {
+      escuchando = false;
+      pausado = false;
+      cancelarReinicioPendiente();
+      cancelarTemporizadorSilencio();
+      cancelarAutoapagado();
+      indicesFinalizados.clear();
+      largoProvisionalAnterior = 0;
+      yaGuardoEnProvisional = false;
+      habiaSeleccionEnBloque = false;
+      btnGrabar.disabled = false;
+      btnModo.disabled = false;
+      selIdioma.disabled = false;
+      btnProbarMic.disabled = false;
+      btnPausa.disabled = true;
+      btnPausa.textContent = "⏸️ Pausar";
+      btnDetener.disabled = true;
+      btnEnviar.disabled = true;
+      estadoAudio.textContent = '🎙️ Micrófono en reposo';
+      if (mensajeEstado) {
+        estado.textContent = mensajeEstado;
+      }
+    }
+
+    if (!SpeechRecognition) {
+      estado.textContent = "Tu navegador no soporta SpeechRecognition. Puedes usar todas las funciones de teclado, historial, temas y exportación.";
+      btnGrabar.disabled = true;
+      btnModo.disabled = true;
+    } else {
+      recognition = new SpeechRecognition();
+      recognition.lang = selIdioma.value;
+      recognition.interimResults = true;
+      recognition.continuous = modoContinuo;
+      recognition.maxAlternatives = 1;
+
+      selIdioma.addEventListener('change', () => {
+        recognition.lang = selIdioma.value;
+        guardarPreferencias();
+        programarGuardadoIDB();
+        enfocarEditor(true);
+      });
+
+      function apagarMicrofonoPorInactividad() {
+        detenidoManualmente = true;
+        cancelarReinicioPendiente();
+        cancelarTemporizadorSilencio();
+        cancelarAutoapagado();
+        detenerReconocimientoSeguro();
+        restablecerControles("Micrófono apagado automáticamente tras 15 segundos sin voz.");
+        guardarDocumentoActivoEnIDB(Boolean(docActivoId), 'Autoapagado', 'Micrófono apagado tras 15s de inactividad');
+        enfocarEditor(true);
+      }
+
+      function iniciarVigilanciaAutoapagado() {
+        if (pausado || detenidoManualmente) return;
+        if (!finAutoapagadoTimestamp) {
+          finAutoapagadoTimestamp = Date.now() + TIEMPO_AUTOAPAGADO_MS;
+        }
+        actualizarVistaAutoapagado();
+
+        if (!intervaloAutoapagado) {
+          intervaloAutoapagado = setInterval(() => {
+            if (pausado || detenidoManualmente) {
+              cancelarAutoapagado();
+              return;
+            }
+            const restanteMs = finAutoapagadoTimestamp - Date.now();
+            if (restanteMs <= 0) {
+              apagarMicrofonoPorInactividad();
+            } else {
+              actualizarVistaAutoapagado();
+            }
+          }, 250);
+        }
+      }
+
+      function reiniciarAutoapagado() {
+        if (pausado || detenidoManualmente) return;
+        finAutoapagadoTimestamp = Date.now() + TIEMPO_AUTOAPAGADO_MS;
+        iniciarVigilanciaAutoapagado();
+      }
+
+      function iniciarReconocimientoSeguro() {
+        cancelarReinicioPendiente();
+        if (pausado || detenidoManualmente || escuchando) return;
+        detenerPruebaMic();
+
+        try {
+          indicesFinalizados.clear();
+          recognition.lang = selIdioma.value;
+          recognition.continuous = modoContinuo;
+          recognition.interimResults = true;
+          recognition.start();
+          reintentosInicio = 0;
+        } catch (err) {
+          if (err.name === 'InvalidStateError' && reintentosInicio < MAX_REINTENTOS_INICIO) {
+            reintentosInicio += 1;
+            temporizadorReinicio = setTimeout(() => {
+              iniciarReconocimientoSeguro();
+            }, 150);
+          } else {
+            detenidoManualmente = true;
+            restablecerControles("No se pudo iniciar el micrófono: " + (err.message || err.name));
+          }
+        }
+      }
+
+      function detenerReconocimientoSeguro() {
+        cancelarReinicioPendiente();
+        try {
+          recognition.stop();
+        } catch (err) {}
+      }
+
+      function reiniciarTemporizadorSilencio() {
+        cancelarTemporizadorSilencio();
+        if (!escuchando || pausado || detenidoManualmente || !esModoCorteAutomatico()) return;
+
+        inicioSilencioTimestamp = Date.now();
+        contenedorBarraSilencio.style.display = 'block';
+        barraSilencio.style.width = '0%';
+
+        intervaloBarraSilencio = setInterval(() => {
+          const transcurrido = Date.now() - inicioSilencioTimestamp;
+          const porcentaje = Math.min(100, (transcurrido / TIEMPO_SILENCIO_MS) * 100);
+          barraSilencio.style.width = porcentaje + '%';
+        }, 80);
+
+        temporizadorSilencio = setTimeout(() => {
+          aplicarPuntoYSaltoPorSilencio();
+        }, TIEMPO_SILENCIO_MS);
+      }
+
+      function aplicarPuntoYSaltoPorSilencio() {
+        if (!escuchando || pausado || detenidoManualmente || !esModoCorteAutomatico()) return;
+
+        if (finSeleccion > inicioInsercion) {
+          reiniciarTemporizadorSilencio();
+          return;
+        }
+
+        if (largoProvisionalAnterior > 0) {
+          inicioInsercion += largoProvisionalAnterior;
+          finSeleccion = inicioInsercion;
+          largoProvisionalAnterior = 0;
+          yaGuardoEnProvisional = false;
+          habiaSeleccionEnBloque = false;
+        }
+
+        const textoActual = resultado.value;
+        let antesDelCursor = textoActual.slice(0, inicioInsercion);
+        let despuesDelCursor = textoActual.slice(inicioInsercion);
+
+        if (comandosCompilados.regexCierreDespuesCursor.test(despuesDelCursor)) {
+          const matchCierre = despuesDelCursor.match(comandosCompilados.regexCierreDespuesCursor);
+          antesDelCursor = antesDelCursor.replace(/[ \t]+$/, '') + matchCierre[1];
+          despuesDelCursor = despuesDelCursor.slice(matchCierre[0].length);
+        }
+
+        if (antesDelCursor.trim().length > 0 && !antesDelCursor.endsWith('\n')) {
+          guardarHistorialVoz(textoActual, inicioInsercion, finSeleccion);
+          const antesSinEspaciosFinales = antesDelCursor.replace(/[ \t]+$/, '');
+          const yaTienePuntuacion = /[.!?]$/.test(antesSinEspaciosFinales);
+          const cierre = yaTienePuntuacion ? '\n' : '.\n';
+
+          resultado.value = antesSinEspaciosFinales + cierre + despuesDelCursor;
+          inicioInsercion = antesSinEspaciosFinales.length + cierre.length;
+          finSeleccion = inicioInsercion;
+          if (vistaActual === 'editor' && !estaEditandoOtroCampo()) {
+            resultado.focus({ preventScroll: true });
+            resultado.setSelectionRange(inicioInsercion, inicioInsercion);
+          }
+          actualizarEstadisticasYAutoguardado();
+        }
+
+        reiniciarTemporizadorSilencio();
+      }
+
+      function unirFragmentos(acumulado, fragmento) {
+        const limpio = fragmento.trim();
+        if (!limpio) return acumulado;
+        if (!acumulado) return limpio;
+        return acumulado + ' ' + limpio;
+      }
+
+      function eliminarUltimoCaracter(texto) {
+        const chars = Array.from(texto);
+        chars.pop();
+        return chars.join('');
+      }
+
+      function procesarComandosYSeparacion(textoCrudo, textoPrevio, permitirComandosAccion = true) {
+        let texto = textoCrudo;
+        let comandoEspecial = null;
+        let empiezaConPegado = false;
+
+        if (permitirComandosAccion && comandosCompilados.accionesLista.length > 0) {
+          for (const item of comandosCompilados.accionesLista) {
+            if (item.patron.test(texto)) {
+              texto = texto.replace(item.patron, '').trimEnd();
+              comandoEspecial = item.comando.tipo;
+              break;
+            }
+          }
+        }
+
+        if (texto && comandosCompilados.inlineRegex) {
+          texto = texto.replace(
+            comandosCompilados.inlineRegex,
+            (match, espacios, aliasMatch, puntoAuto, offset, cadenaCompleta) => {
+              if (
+                espacios.length === 0 &&
+                offset > 0 &&
+                !/[\s\n.,;:!?¿¡()\[\]"']/.test(cadenaCompleta[offset - 1])
+              ) {
+                return match;
+              }
+
+              const cmd = comandosCompilados.inlineMap.get(normalizarAlias(aliasMatch));
+              if (!cmd) return match;
+
+              let reemplazo = '';
+              let esPegado = false;
+
+              if (cmd.tipo === 'nuevo_parrafo') {
+                reemplazo = '.\n\n';
+                esPegado = true;
+              } else if (cmd.tipo === 'enter') {
+                reemplazo = '\n';
+                esPegado = true;
+              } else if (cmd.tipo === 'tab') {
+                reemplazo = '\t';
+                esPegado = true;
+              } else if (cmd.tipo === 'texto_pegado') {
+                reemplazo = cmd.valor;
+                esPegado = true;
+              } else {
+                reemplazo = cmd.valor;
+                esPegado = false;
+              }
+
+              if (offset === 0 && espacios.length === 0 && esPegado) {
+                empiezaConPegado = true;
+              }
+
+              if (esPegado) {
+                return reemplazo;
+              }
+              return espacios + reemplazo;
+            }
+          );
+        }
+
+        if (texto && comandosCompilados.envolverRegex) {
+          texto = texto.replace(
+            comandosCompilados.envolverRegex,
+            (match, espacios, aliasMatch, resto, offset, cadenaCompleta) => {
+              if (
+                espacios.length === 0 &&
+                offset > 0 &&
+                !/[\s\n.,;:!?¿¡()\[\]"']/.test(cadenaCompleta[offset - 1])
+              ) {
+                return match;
+              }
+
+              const cmd = comandosCompilados.envolverMap.get(normalizarAlias(aliasMatch));
+              if (!cmd) return match;
+
+              const contenido = resto.trim().replace(/\.+$/, '');
+              const antesDeMatch = cadenaCompleta.slice(0, offset);
+              const prefijo = (offset > 0 && !comandosCompilados.regexFinAbierto.test(antesDeMatch)) ? ' ' : '';
+              return contenido
+                ? `${prefijo}${cmd.abrir}${contenido}${cmd.cerrar}`
+                : `${prefijo}${cmd.abrir}${cmd.cerrar}`;
+            }
+          );
+        }
+
+        texto = texto
+          .replace(/[ \t]+([.,;:!?])/g, '$1')
+          .replace(/\.{2,}/g, '.')
+          .replace(/\.\n\n/g, '.\n\n');
+
+        const empiezaConPuntuacionDeCierreOSalto = empiezaConPegado || /^[.,;:!?\n\t]/.test(texto);
+        const previoTerminaEnEspacioOSaltoOAbierto =
+          textoPrevio.length === 0 || comandosCompilados.regexFinAbierto.test(textoPrevio);
+
+        if (texto && !empiezaConPuntuacionDeCierreOSalto && !previoTerminaEnEspacioOSaltoOAbierto) {
+          texto = ' ' + texto;
+        }
+
+        return { texto, comandoEspecial };
+      }
+
+      function capitalizarSiCorresponde(textoInsertar, textoPrevio) {
+        if (!textoInsertar) return textoInsertar;
+
+        let procesado = textoInsertar.replace(/([.!?]\s*|\n+\s*|[¿¡])([a-záéíóúüñ])/g, (match, signo, letra) => {
+          return signo + letra.toUpperCase();
+        });
+
+        const debeIniciarMayuscula = /(?:^|[.!?]\s*|\n\s*|[¿¡])$/.test(textoPrevio);
+
+        if (debeIniciarMayuscula) {
+          procesado = procesado.replace(/^(\s*)([a-záéíóúüñ])/, (match, espacios, letra) => {
+            return espacios + letra.toUpperCase();
+          });
+        }
+
+        return procesado;
+      }
+
+      function obtenerCierreVacioCoincidente(texto) {
+        if (!texto) return null;
+        for (const cmd of comandosCompilados.envolverList) {
+          const par = cmd.abrir + cmd.cerrar;
+          if (par && texto.endsWith(par)) {
+            return cmd;
+          }
+        }
+        return null;
+      }
+
+      function sincronizarSeleccionUsuario() {
+        const cursorEsperado = inicioInsercion + largoProvisionalAnterior;
+        if (
+          resultado.selectionStart === cursorEsperado &&
+          resultado.selectionEnd === cursorEsperado &&
+          inicioInsercion === finSeleccion
+        ) {
+          return;
+        }
+
+        const habiaProvisional = largoProvisionalAnterior > 0;
+        largoProvisionalAnterior = 0;
+        yaGuardoEnProvisional = false;
+        habiaSeleccionEnBloque = false;
+        inicioInsercion = resultado.selectionStart;
+        finSeleccion = resultado.selectionEnd;
+
+        if (habiaProvisional && escuchando && !pausado && !detenidoManualmente) {
+          try { recognition.abort(); } catch (err) {}
+        }
+
+        if (escuchando && !pausado) reiniciarTemporizadorSilencio();
+      }
+
+      resultado.addEventListener('click', sincronizarSeleccionUsuario);
+      resultado.addEventListener('select', sincronizarSeleccionUsuario);
+
+      window.addEventListener('mouseup', () => {
+        if (document.activeElement === resultado) {
+          sincronizarSeleccionUsuario();
+        }
+      });
+
+      resultado.addEventListener('input', () => {
+        sincronizarSeleccionUsuario();
+        actualizarEstadisticasYAutoguardado();
+      });
+
+      resultado.addEventListener('keyup', () => {
+        const cursorEsperado = inicioInsercion + largoProvisionalAnterior;
+        if (
+          resultado.selectionStart !== cursorEsperado ||
+          resultado.selectionEnd !== finSeleccion + largoProvisionalAnterior
+        ) {
+          sincronizarSeleccionUsuario();
+        }
+      });
+
+      btnModo.addEventListener('click', () => {
+        aplicarModoContinuo(!modoContinuo);
+        guardarPreferencias();
+        enfocarEditor(true);
+      });
+
+      btnGrabar.addEventListener('click', () => {
+        enviado.style.display = 'none';
+        pausado = false;
+        detenidoManualmente = false;
+        erroresConsecutivos = 0;
+        reintentosInicio = 0;
+        largoProvisionalAnterior = 0;
+        yaGuardoEnProvisional = false;
+        habiaSeleccionEnBloque = false;
+
+        btnGrabar.disabled = true;
+        btnModo.disabled = true;
+        selIdioma.disabled = true;
+        btnProbarMic.disabled = true;
+
+        registrarEventoEnDocActivo('Dictado iniciado', `Idioma: ${selIdioma.value}`);
+        enfocarEditor(true);
+        reiniciarAutoapagado();
+        iniciarReconocimientoSeguro();
+      });
+
+      btnPausa.addEventListener('click', () => {
+        if (!pausado) {
+          pausado = true;
+          cancelarReinicioPendiente();
+          cancelarTemporizadorSilencio();
+          cancelarAutoapagado();
+          largoProvisionalAnterior = 0;
+          yaGuardoEnProvisional = false;
+          habiaSeleccionEnBloque = false;
+          detenerReconocimientoSeguro();
+          btnPausa.textContent = "▶️ Reanudar";
+          estado.textContent = "En pausa (puedes seguir editando con el teclado)...";
+          estadoAudio.textContent = '⏸️ Dictado en pausa';
+          guardarDocumentoActivoEnIDB(Boolean(docActivoId), 'Pausa', 'Dictado pausado por el usuario');
+          enfocarEditor(true);
+        } else {
+          pausado = false;
+          erroresConsecutivos = 0;
+          reintentosInicio = 0;
+          largoProvisionalAnterior = 0;
+          yaGuardoEnProvisional = false;
+          habiaSeleccionEnBloque = false;
+          enfocarEditor(true);
+          btnPausa.textContent = "⏸️ Pausar";
+          registrarEventoEnDocActivo('Reanudado', 'Dictado reanudado');
+          reiniciarAutoapagado();
+          iniciarReconocimientoSeguro();
+        }
+      });
+
+      btnDetener.addEventListener('click', () => {
+        detenidoManualmente = true;
+        cancelarReinicioPendiente();
+        cancelarTemporizadorSilencio();
+        cancelarAutoapagado();
+        detenerReconocimientoSeguro();
+        restablecerControles("Dictado detenido. Puedes seguir editando con el teclado.");
+        guardarDocumentoActivoEnIDB(Boolean(docActivoId), 'Dictado detenido', 'Detenido manualmente');
+        enfocarEditor(true);
+      });
+
+      btnEnviar.addEventListener('click', () => {
+        detenidoManualmente = true;
+        cancelarReinicioPendiente();
+        cancelarTemporizadorSilencio();
+        cancelarAutoapagado();
+        detenerReconocimientoSeguro();
+        finalizarYEnviar();
+      });
+
+      async function finalizarYEnviar() {
+        restablecerControles("Detenido y enviado.");
+        enfocarEditor(true);
+        const textoFinal = resultado.value;
+        const endpoint = inputEndpoint.value.trim();
+
+        await guardarDocumentoActivoEnIDB(true, 'Envío / Finalización', endpoint ? `Enviado a ${endpoint}` : 'Finalizado en vista local');
+
+        if (textoFinal.trim()) {
+          enviado.style.display = 'block';
+          enviado.textContent = "✅ Texto listo:\n" + textoFinal;
+
+          if (endpoint) {
+            try {
+              estado.textContent = "Enviando texto al servidor local...";
+              const resp = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  texto: textoFinal,
+                  titulo: inputTituloDoc.value.trim() || sugerirTitulo(textoFinal),
+                  grupo: inputGrupoDoc.value.trim() || 'General',
+                  etiquetas: parsearEtiquetas(inputTagsDoc.value),
+                  idioma: selIdioma.value,
+                  fecha: new Date().toISOString()
+                })
+              });
+              estado.textContent = resp.ok
+                ? `Enviado correctamente al servidor (${resp.status}).`
+                : `El servidor respondió con estado ${resp.status}.`;
+            } catch (err) {
+              estado.textContent = "No se pudo conectar al endpoint local: " + err.message;
+            }
+          }
+        }
+      }
+
+      recognition.onstart = () => {
+        escuchando = true;
+        reintentosInicio = 0;
+        btnGrabar.disabled = true;
+        btnModo.disabled = true;
+        selIdioma.disabled = true;
+        btnProbarMic.disabled = true;
+        btnPausa.disabled = false;
+        btnDetener.disabled = false;
+        btnEnviar.disabled = false;
+        estado.textContent = esModoCorteAutomatico()
+          ? "Escuchando en corte automático (3s silencio = punto y salto · 15s sin voz = apaga mic)..."
+          : "Escuchando en modo continuo (15s sin voz = se apaga el micrófono)...";
+        estadoAudio.textContent = '🎙️ Micrófono activo';
+        if (vistaActual === 'editor' && !estaEditandoOtroCampo()) {
+          enfocarEditor(true);
+        }
+        iniciarVigilanciaAutoapagado();
+        reiniciarTemporizadorSilencio();
+      };
+
+      recognition.onaudiostart = () => {
+        if (escuchando && !pausado) {
+          estadoAudio.textContent = '🔊 Capturando audio...';
+        }
+      };
+
+      recognition.onspeechstart = () => {
+        if (escuchando && !pausado) {
+          estadoAudio.textContent = '🗣️ Voz detectada, transcribiendo...';
+          reiniciarAutoapagado();
+        }
+      };
+
+      recognition.onspeechend = () => {
+        if (escuchando && !pausado) {
+          estadoAudio.textContent = '🎙️ Micrófono activo (en espera)';
+          reiniciarAutoapagado();
+        }
+      };
+
+      recognition.onnomatch = () => {
+        if (escuchando && !pausado) {
+          estadoAudio.textContent = '⚠️ Audio no reconocido con claridad';
+        }
+      };
+
+      recognition.onresult = (event) => {
+        erroresConsecutivos = 0;
+        reiniciarTemporizadorSilencio();
+
+        let textoFinalFragmento = '';
+        let textoProvisionalCrudo = '';
+        let huboNuevoFinalEnEvento = false;
+
+        for (let i = 0; i < event.results.length; i++) {
+          if (indicesFinalizados.has(i)) continue;
+
+          const res = event.results[i];
+          const transcripcion = res[0]?.transcript || '';
+
+          if (res.isFinal) {
+            indicesFinalizados.add(i);
+            huboNuevoFinalEnEvento = true;
+            textoFinalFragmento = unirFragmentos(textoFinalFragmento, transcripcion);
+          } else {
+            textoProvisionalCrudo = unirFragmentos(textoProvisionalCrudo, transcripcion);
+          }
+        }
+
+        if (textoFinalFragmento || textoProvisionalCrudo) {
+          reiniciarAutoapagado();
+        }
+
+        if (!textoFinalFragmento && !textoProvisionalCrudo && !huboNuevoFinalEnEvento) {
+          return;
+        }
+
+        const textoActual = resultado.value;
+        inicioInsercion = Math.max(0, Math.min(inicioInsercion, textoActual.length));
+        finSeleccion = Math.max(inicioInsercion, Math.min(finSeleccion, textoActual.length));
+
+        let antesDelCursor = textoActual.slice(0, inicioInsercion);
+        let despuesDelCursor = textoActual.slice(
+          Math.min(textoActual.length, finSeleccion + largoProvisionalAnterior)
+        );
+        let comandoEspecialFinal = null;
+        let saltoCierrePorPunto = false;
+
+        if ((textoFinalFragmento || textoProvisionalCrudo) && !yaGuardoEnProvisional) {
+          guardarHistorialVoz(textoActual, inicioInsercion, finSeleccion);
+          yaGuardoEnProvisional = true;
+          habiaSeleccionEnBloque = finSeleccion > inicioInsercion;
+        }
+
+        if (textoFinalFragmento) {
+          const procesadoFinal = procesarComandosYSeparacion(textoFinalFragmento, antesDelCursor, true);
+          comandoEspecialFinal = procesadoFinal.comandoEspecial;
+          textoFinalFragmento = capitalizarSiCorresponde(procesadoFinal.texto, antesDelCursor);
+
+          if (comandoEspecialFinal === 'limpiar_todo') {
+            resultado.value = '';
+            inicioInsercion = 0;
+            finSeleccion = 0;
+            largoProvisionalAnterior = 0;
+            yaGuardoEnProvisional = false;
+            habiaSeleccionEnBloque = false;
+            enfocarEditor(false);
+            actualizarEstadisticasYAutoguardado();
+            return;
+          }
+
+          if (comandoEspecialFinal === 'deshacer') {
+            if (yaGuardoEnProvisional && historialVoz.length > 0) {
+              const snapProvisional = historialVoz.pop();
+              resultado.value = snapProvisional.texto;
+              inicioInsercion = snapProvisional.inicio;
+              finSeleccion = snapProvisional.fin ?? snapProvisional.inicio;
+            }
+            if (historialVoz.length > 0) {
+              const anterior = historialVoz.pop();
+              resultado.value = anterior.texto;
+              inicioInsercion = anterior.inicio;
+              finSeleccion = anterior.fin ?? anterior.inicio;
+              estado.textContent = 'Se deshizo el último bloque de voz mediante comando.';
+            }
+            largoProvisionalAnterior = 0;
+            yaGuardoEnProvisional = false;
+            habiaSeleccionEnBloque = false;
+            btnDeshacer.disabled = historialVoz.length === 0;
+            enfocarEditor(false);
+            actualizarEstadisticasYAutoguardado();
+            return;
+          }
+
+          if (comandoEspecialFinal === 'borrar_palabra') {
+            const combinado = (antesDelCursor + textoFinalFragmento).replace(/\s*\S+\s*$/, '');
+            antesDelCursor = combinado;
+            textoFinalFragmento = '';
+          }
+
+          if (comandoEspecialFinal === 'borrar_caracter') {
+            if (textoFinalFragmento) {
+              textoFinalFragmento = eliminarUltimoCaracter(textoFinalFragmento);
+            } else if (!habiaSeleccionEnBloque) {
+              antesDelCursor = eliminarUltimoCaracter(antesDelCursor);
+            }
+          }
+
+          if (comandosCompilados.regexCierreDespuesCursor.test(despuesDelCursor)) {
+            if (/\n/.test(textoFinalFragmento)) {
+              const matchCierre = despuesDelCursor.match(comandosCompilados.regexCierreDespuesCursor);
+              const cierrePregunta = matchCierre[1];
+              despuesDelCursor = despuesDelCursor.slice(matchCierre[0].length);
+
+              const idxSalto = textoFinalFragmento.indexOf('\n');
+              const parteAntesDelSalto = textoFinalFragmento
+                .slice(0, idxSalto)
+                .replace(/[ \t]*\.?[ \t]*$/, '');
+              const parteDesdeElSalto = textoFinalFragmento.slice(idxSalto);
+
+              antesDelCursor = (antesDelCursor + parteAntesDelSalto).replace(/[ \t]+$/, '') + cierrePregunta;
+              textoFinalFragmento = capitalizarSiCorresponde(parteDesdeElSalto, antesDelCursor);
+              saltoCierrePorPunto = true;
+            } else if (textoFinalFragmento === '.') {
+              const matchCierre = despuesDelCursor.match(comandosCompilados.regexCierreDespuesCursor);
+              antesDelCursor = antesDelCursor.replace(/[ \t]+$/, '') + matchCierre[1];
+              despuesDelCursor = despuesDelCursor.slice(matchCierre[0].length);
+              textoFinalFragmento = '';
+              saltoCierrePorPunto = true;
+            }
+          } else if (/[.!?][ \t]*$/.test(antesDelCursor)) {
+            if (/^\.\n\n/.test(textoFinalFragmento)) {
+              textoFinalFragmento = textoFinalFragmento.replace(/^\./, '');
+            } else if (textoFinalFragmento === '.') {
+              textoFinalFragmento = '';
+              saltoCierrePorPunto = true;
+            }
+          }
+        }
+
+        const cmdEnvolverFinal = obtenerCierreVacioCoincidente(textoFinalFragmento);
+        const finalAbrePendiente = Boolean(cmdEnvolverFinal && textoProvisionalCrudo !== '');
+
+        let textoFinalAplicar = textoFinalFragmento;
+        let cierrePendiente = '';
+        if (finalAbrePendiente) {
+          const largoCierre = cmdEnvolverFinal.cerrar.length;
+          cierrePendiente = textoFinalFragmento.slice(-largoCierre);
+          textoFinalAplicar = textoFinalFragmento.slice(0, -largoCierre);
+        }
+
+        const contextoParaProvisional = antesDelCursor + textoFinalAplicar;
+        const procesadoProv = procesarComandosYSeparacion(textoProvisionalCrudo, contextoParaProvisional, false);
+        const textoProvisionalFragmento = capitalizarSiCorresponde(procesadoProv.texto, contextoParaProvisional);
+
+        const huboCommitFinal = Boolean(
+          huboNuevoFinalEnEvento ||
+          textoFinalFragmento ||
+          comandoEspecialFinal === 'borrar_palabra' ||
+          comandoEspecialFinal === 'borrar_caracter' ||
+          saltoCierrePorPunto
+        );
+        let nuevoTexto = '';
+        let posicionFinalCursor = 0;
+
+        if (huboCommitFinal) {
+          nuevoTexto =
+            antesDelCursor +
+            textoFinalAplicar +
+            textoProvisionalFragmento +
+            cierrePendiente +
+            despuesDelCursor;
+          resultado.value = nuevoTexto;
+
+          inicioInsercion = antesDelCursor.length + textoFinalAplicar.length;
+          largoProvisionalAnterior = textoProvisionalFragmento.length;
+
+          if (cmdEnvolverFinal && textoProvisionalFragmento === '') {
+            inicioInsercion -= cmdEnvolverFinal.cerrar.length;
+          }
+
+          finSeleccion = inicioInsercion;
+          posicionFinalCursor = inicioInsercion + largoProvisionalAnterior;
+
+          if (textoProvisionalFragmento) {
+            guardarHistorialVoz(
+              antesDelCursor + textoFinalAplicar + cierrePendiente + despuesDelCursor,
+              inicioInsercion,
+              finSeleccion
+            );
+            yaGuardoEnProvisional = true;
+            habiaSeleccionEnBloque = false;
+          } else {
+            yaGuardoEnProvisional = false;
+            habiaSeleccionEnBloque = false;
+          }
+        } else {
+          nuevoTexto = antesDelCursor + textoProvisionalFragmento + despuesDelCursor;
+          resultado.value = nuevoTexto;
+
+          finSeleccion = inicioInsercion;
+          largoProvisionalAnterior = textoProvisionalFragmento.length;
+          posicionFinalCursor = inicioInsercion + largoProvisionalAnterior;
+
+          const cmdEnvolverProv = obtenerCierreVacioCoincidente(textoProvisionalFragmento);
+          if (cmdEnvolverProv) {
+            posicionFinalCursor -= cmdEnvolverProv.cerrar.length;
+          }
+        }
+
+        if (vistaActual === 'editor' && !estaEditandoOtroCampo()) {
+          resultado.focus({ preventScroll: true });
+          resultado.setSelectionRange(posicionFinalCursor, posicionFinalCursor);
+        }
+        actualizarEstadisticasYAutoguardado();
+
+        if (comandoEspecialFinal === 'copiar_todo') {
+          if (navigator.clipboard && resultado.value) {
+            navigator.clipboard.writeText(resultado.value).then(() => {
+              estado.textContent = 'Texto copiado al portapapeles mediante comando de voz.';
+            }).catch(() => {});
+          }
+        } else if (comandoEspecialFinal === 'guardar') {
+          guardarDocumentoActivoEnIDB(true, 'Comando de voz', 'Guardado mediante comando de voz');
+          estado.textContent = 'Dictado guardado en el historial mediante comando de voz.';
+        } else if (comandoEspecialFinal === 'pausar_dictado') {
+          setTimeout(() => {
+            if (!pausado && !detenidoManualmente) btnPausa.click();
+          }, 0);
+        } else if (comandoEspecialFinal === 'detener_dictado') {
+          setTimeout(() => {
+            if (!detenidoManualmente) btnDetener.click();
+          }, 0);
+        }
+      };
+
+      recognition.onerror = (event) => {
+        if (event.error === 'no-speech' || event.error === 'aborted') return;
+
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          detenidoManualmente = true;
+          restablecerControles("Permiso de micrófono o servicio de voz denegado por el navegador.");
+        } else if (event.error === 'audio-capture') {
+          detenidoManualmente = true;
+          restablecerControles("No se detectó ningún micrófono disponible.");
+        } else if (event.error === 'language-not-supported') {
+          detenidoManualmente = true;
+          restablecerControles("El idioma seleccionado no es compatible con el navegador.");
+        } else {
+          erroresConsecutivos += 1;
+          if (erroresConsecutivos >= MAX_ERRORES_CONSECUTIVOS) {
+            detenidoManualmente = true;
+            restablecerControles(`Dictado detenido por error persistente (${event.error}). Verifica tu conexión o navegador.`);
+          } else {
+            estado.textContent = `Error de reconocimiento (${event.error}). Reintentando...`;
+          }
+        }
+      };
+
+      recognition.onend = () => {
+        escuchando = false;
+        indicesFinalizados.clear();
+        largoProvisionalAnterior = 0;
+        yaGuardoEnProvisional = false;
+        habiaSeleccionEnBloque = false;
+
+        if (pausado || detenidoManualmente) {
+          cancelarTemporizadorSilencio();
+          cancelarAutoapagado();
+          return;
+        }
+
+        estadoAudio.textContent = '🔄 Reconectando escucha...';
+        inicioInsercion = resultado.selectionStart;
+        finSeleccion = resultado.selectionEnd;
+
+        cancelarReinicioPendiente();
+        temporizadorReinicio = setTimeout(() => {
+          iniciarReconocimientoSeguro();
+        }, 60);
+      };
+    }
+
+    // ==================== INICIALIZACIÓN ====================
+    cargarEstadoInicial();
+  </script>
+
+</body>
+</html>
+
