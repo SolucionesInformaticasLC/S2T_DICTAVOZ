@@ -3681,8 +3681,8 @@
         btnDetener.disabled = false;
         btnEnviar.disabled = false;
         estado.textContent = esModoCorteAutomatico()
-          ? "Escuchando en corte automático (3s silencio = punto y salto · 15s sin voz = apaga mic)..."
-          : "Escuchando en modo continuo (15s sin voz = se apaga el micrófono)...";
+          ? "Escuchando en corte automático (3s silencio = punto y salto · 10s sin voz = apaga mic)..."
+          : "Escuchando en modo continuo (10s sin voz = se apaga el micrófono)...";
         estadoAudio.textContent = '🎙️ Micrófono activo';
         if (vistaActual === 'editor' && !estaEditandoOtroCampo()) {
           enfocarEditor(true);
