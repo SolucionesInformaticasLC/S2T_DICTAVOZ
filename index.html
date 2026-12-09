@@ -3235,7 +3235,7 @@
         cancelarTemporizadorSilencio();
         cancelarAutoapagado();
         detenerReconocimientoSeguro();
-        restablecerControles("Micrófono apagado automáticamente tras 15 segundos sin voz.");
+        restablecerControles("Micrófono apagado automáticamente tras 10 segundos sin voz.");
         guardarDocumentoActivoEnIDB(Boolean(docActivoId), 'Autoapagado', 'Micrófono apagado tras 15s de inactividad');
         enfocarEditor(true);
       }
